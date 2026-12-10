@@ -17,6 +17,15 @@ class UserSeeder extends Seeder
             ]);
 
         User::factory()
+            ->employee("Production")
+            ->create([
+                "full_name" => "Employee Staff A",
+                "email" => "employee@example.com",
+            ]);
+
+        User::factory()->count(5)->employee()->create();
+
+        User::factory()
             ->security()
             ->create([
                 "full_name" => "Security Commander",
@@ -24,10 +33,10 @@ class UserSeeder extends Seeder
             ]);
 
         User::factory()
-            ->warehouse()
+            ->hr()
             ->create([
-                "full_name" => "Warehouse Staff A",
-                "email" => "warehouse@example.com",
+                "full_name" => "HR Staff A",
+                "email" => "hr@example.com",
             ]);
 
         User::factory()
@@ -37,6 +46,6 @@ class UserSeeder extends Seeder
                 "email" => "supervisor@example.com",
             ]);
 
-        User::factory()->count(2)->warehouse()->create();
+        User::factory()->count(2)->hr()->create();
     }
 }

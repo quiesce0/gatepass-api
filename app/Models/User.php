@@ -18,6 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
     "role_id",
     "department_id",
     "is_active",
+    "must_change_password",
     "password_changed_at",
     "last_login_at",
 ])]
@@ -25,12 +26,16 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasUuids, Notifiable;
+    use HasApiTokens;
+    use HasFactory;
+    use HasUuids;
+    use Notifiable;
 
     protected function casts(): array
     {
         return [
             "password" => "hashed",
+            "must_change_password" => "boolean",
             "is_active" => "boolean",
             "password_changed_at" => "datetime",
             "last_login_at" => "datetime",
