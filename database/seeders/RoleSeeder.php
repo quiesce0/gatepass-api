@@ -13,8 +13,9 @@ class RoleSeeder extends Seeder
             [
                 ["id" => (string) str()->uuid7(), "code" => "admin", "name" => "Administrator"],
                 ["id" => (string) str()->uuid7(), "code" => "security", "name" => "Security"],
-                ["id" => (string) str()->uuid7(), "code" => "personalia", "name" => "Personalia"],
+                ["id" => (string) str()->uuid7(), "code" => "hr", "name" => "Personalia"],
                 ["id" => (string) str()->uuid7(), "code" => "supervisor", "name" => "Supervisor"],
+                ["id" => (string) str()->uuid7(), "code" => "employee", "name" => "Karyawan"],
             ],
             ["code"],
             ["name"],

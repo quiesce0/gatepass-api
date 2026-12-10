@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 /** @extends Factory<User> */
 class UserFactory extends Factory
@@ -20,7 +21,7 @@ class UserFactory extends Factory
             "full_name" => $this->faker->name(),
             "email" => $this->faker->unique()->safeEmail(),
             "password" => (static::$password ??= Hash::make("password")),
-            "role_id" => fn() => DB::table("roles")->where("code", "security")->value("id"),
+            "role_id" => fn() => $this->resolveRoleId("employee"),
             "department_id" => null,
             "is_active" => true,
             "remember_token" => null,
@@ -29,11 +30,22 @@ class UserFactory extends Factory
         ];
     }
 
+    private function resolveRoleId(string $code): string|int
+    {
+        $roleId = DB::table("roles")->where("code", $code)->value("id");
+
+        if (! $roleId) {
+            throw new RuntimeException("Role dengan code '{$code}' tidak ditemukan di tabel roles. Pastikan RoleSeeder sudah dijalankan.");
+        }
+
+        return $roleId;
+    }
+
     private function role(string $code, ?string $department = null): static
     {
         return $this->state(
             fn() => [
-                "role_id" => DB::table("roles")->where("code", $code)->value("id"),
+                "role_id" => $this->resolveRoleId($code),
                 "department_id" => $department
                     ? DB::table("departments")->where("name", $department)->value("id")
                     : null,
@@ -51,14 +63,19 @@ class UserFactory extends Factory
         return $this->role("security", "Security");
     }
 
-    public function warehouse(): static
+    public function hr(): static
     {
-        return $this->role("personalia", "Personalia");
+        return $this->role("hr", "Personalia");
     }
 
     public function supervisor(): static
     {
         return $this->role("supervisor", "Management");
+    }
+
+    public function employee(?string $department = "Production"): static
+    {
+        return $this->role("employee", $department);
     }
 
     public function inactive(): static

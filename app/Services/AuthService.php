@@ -18,8 +18,11 @@ class AuthService
      *
      * @throws ValidationException
      */
-    public function login(string $email, string $password): User
-    {
+    public function login(
+        string $email,
+        string $password,
+        bool $remember = false,
+    ): User {
         $user = User::query()->where("email", $email)->first();
 
         if (!$user || !Hash::check($password, $user->password)) {
@@ -48,15 +51,17 @@ class AuthService
             ]);
         }
 
-        $user
-            ->forceFill([
-                "last_login_at" => now(),
-            ])
-            ->save();
+        $user->forceFill([
+            "last_login_at" => now(),
+        ])->save();
 
-        Auth::guard("web")->login($user);
+        Auth::guard("web")->login($user, $remember);
 
-        $this->recordAttempt(email: $email, user: $user, isSuccess: true);
+        $this->recordAttempt(
+            email: $email,
+            user: $user,
+            isSuccess: true,
+        );
 
         return $user;
     }

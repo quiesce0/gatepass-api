@@ -19,8 +19,9 @@ class AuthController extends Controller
     public function login(LoginRequest $request): UserResource
     {
         $user = $this->auth->login(
-            $request->validated("email"),
-            $request->validated("password"),
+            email: $request->validated("email"),
+            password: $request->validated("password"),
+            remember: $request->boolean("rememberMe"),
         );
 
         $request->session()->regenerate();

@@ -16,6 +16,7 @@ return new class extends Migration {
             $table->uuid("role_id")->nullable(false);
             $table->uuid("department_id")->nullable()->default(null);
             $table->boolean("is_active")->nullable(false)->default("1");
+            $table->boolean("must_change_password")->nullable(false)->default(false);
             $table->string("remember_token", 100)->nullable()->default(null);
             $table->dateTime("password_changed_at")->nullable()->default(null);
             $table->dateTime("last_login_at")->nullable()->default(null);
