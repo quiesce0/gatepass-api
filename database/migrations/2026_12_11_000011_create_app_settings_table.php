@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AppSettingValueType;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +13,9 @@ return new class extends Migration {
             $table->string("setting_key", 100)->nullable(false);
             $table->string("setting_value", 500)->nullable(false);
             $table
-                ->enum("value_type", ["STRING", "INTEGER", "BOOLEAN", "JSON"])
+                ->enum("value_type", AppSettingValueType::values())
                 ->nullable(false)
-                ->default("STRING");
+                ->default(AppSettingValueType::STRING->value);
             $table->string("description", 255)->nullable()->default(null);
             $table->uuid("updated_by")->nullable()->default(null);
             $table
