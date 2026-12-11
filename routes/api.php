@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
 use App\Http\Controllers\Api\Master\DepartmentController;
@@ -17,13 +18,13 @@ Route::middleware("auth:sanctum")->group(function (): void {
     Route::post("/logout", [AuthController::class, "logout"]);
 
     Route::prefix("system")
-        ->middleware("role:admin")
+        ->middleware("role:" . RoleCode::ADMIN->value)
         ->group(function () {
             Route::get("/login-attempts", [LoginAttemptController::class, "index"]);
         });
 
     Route::prefix("master")
-        ->middleware("role:admin")
+        ->middleware("role:" . RoleCode::ADMIN->value)
         ->group(function (): void {
             Route::get("/users/options", [UserController::class, "options"]);
             Route::apiResource("departments", DepartmentController::class);

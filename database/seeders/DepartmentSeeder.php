@@ -9,13 +9,10 @@ class DepartmentSeeder extends Seeder
 {
     public function run(): void
     {
+        $names = ["IT", "Security", "Warehouse", "Management", "Personalia", "Production"];
+
         DB::table("departments")->upsert(
-            [
-                ["id" => (string) str()->uuid7(), "name" => "IT"],
-                ["id" => (string) str()->uuid7(), "name" => "Security"],
-                ["id" => (string) str()->uuid7(), "name" => "Warehouse"],
-                ["id" => (string) str()->uuid7(), "name" => "Management"],
-            ],
+            array_map(fn(string $name) => ["id" => (string) str()->uuid7(), "name" => $name], $names),
             ["name"],
             ["name"],
         );

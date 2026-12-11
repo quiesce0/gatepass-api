@@ -15,7 +15,9 @@ class LoginAttemptSeeder extends Seeder
 
     private function attempts(): void
     {
-        $users = DB::table("users")->get(["id", "email"]);
+        $users = DB::table("users")
+            ->join("employees", "employees.id", "=", "users.employee_id")
+            ->get(["users.id", "employees.nik"]);
 
         if ($users->isEmpty()) {
             return;
@@ -41,6 +43,7 @@ class LoginAttemptSeeder extends Seeder
             "invalid_credentials",
             "invalid_credentials",
             "inactive_account",
+            "user_not_found",
         ];
 
         $rows = [];
@@ -52,9 +55,9 @@ class LoginAttemptSeeder extends Seeder
             $user = $users->random();
 
             $rows[] = [
-                "id" => Str::uuid()->toString(),
+                "id" => Str::uuid7()->toString(),
                 "user_id" => $isUnknownUser ? null : $user->id,
-                "email" => $isUnknownUser ? fake()->safeEmail() : $user->email,
+                "identifier" => $isUnknownUser ? fake()->numerify("9#####") : $user->nik,
                 "ip_address" => fake()->ipv4(),
                 "user_agent" => fake()->randomElement($userAgents),
                 "is_success" => $isSuccess,

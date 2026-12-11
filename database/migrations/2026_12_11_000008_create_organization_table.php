@@ -1,0 +1,40 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void
+    {
+        Schema::create("employees", function (Blueprint $table): void {
+            $table->uuid("id")->primary();
+            $table->string("nik", 30)->unique();
+            $table->string("full_name", 100);
+            $table->foreignUuid("department_id")->constrained("departments");
+            $table->enum("level", ["STAFF", "SUPERVISOR", "MANAGER"])->default("STAFF");
+            $table->boolean("is_active")->default(true);
+            $table->dateTime("created_at")->useCurrent();
+            $table->dateTime("updated_at")->useCurrent()->useCurrentOnUpdate();
+        });
+
+        Schema::create("user_roles", function (Blueprint $table): void {
+            $table->foreignUuid("user_id")->constrained("users")->cascadeOnDelete();
+            $table->foreignUuid("role_id")->constrained("roles");
+            $table->primary(["user_id", "role_id"]);
+        });
+
+        Schema::create("department_approvers", function (Blueprint $table): void {
+            $table->foreignUuid("department_id")->constrained("departments");
+            $table->foreignUuid("employee_id")->constrained("employees");
+            $table->primary(["department_id", "employee_id"]);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists("department_approvers");
+        Schema::dropIfExists("user_roles");
+        Schema::dropIfExists("employees");
+    }
+};

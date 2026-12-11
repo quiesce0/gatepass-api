@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
@@ -18,11 +19,9 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            "full_name" => $this->faker->name(),
+            "employee_id" => Employee::factory(),
             "email" => $this->faker->unique()->safeEmail(),
             "password" => (static::$password ??= Hash::make("password")),
-            "role_id" => fn() => $this->resolveRoleId("employee"),
-            "department_id" => null,
             "is_active" => true,
             "remember_token" => null,
             "password_changed_at" => null,
@@ -30,56 +29,30 @@ class UserFactory extends Factory
         ];
     }
 
-    private function resolveRoleId(string $code): string|int
+    public function configure(): static
     {
-        $roleId = DB::table("roles")->where("code", $code)->value("id");
-
-        if (! $roleId) {
-            throw new RuntimeException("Role dengan code '{$code}' tidak ditemukan di tabel roles. Pastikan RoleSeeder sudah dijalankan.");
-        }
-
-        return $roleId;
+        return $this->afterCreating(fn(User $user) => $this->attachRole($user, "employee"));
     }
 
-    private function role(string $code, ?string $department = null): static
+    public function withRoles(string ...$codes): static
     {
-        return $this->state(
-            fn() => [
-                "role_id" => $this->resolveRoleId($code),
-                "department_id" => $department
-                    ? DB::table("departments")->where("name", $department)->value("id")
-                    : null,
-            ],
-        );
-    }
-
-    public function admin(): static
-    {
-        return $this->role("admin", "IT");
-    }
-
-    public function security(): static
-    {
-        return $this->role("security", "Security");
-    }
-
-    public function hr(): static
-    {
-        return $this->role("hr", "Personalia");
-    }
-
-    public function supervisor(): static
-    {
-        return $this->role("supervisor", "Management");
-    }
-
-    public function employee(?string $department = "Production"): static
-    {
-        return $this->role("employee", $department);
+        return $this->afterCreating(function (User $user) use ($codes): void {
+            foreach ($codes as $code) {
+                $this->attachRole($user, $code);
+            }
+        });
     }
 
     public function inactive(): static
     {
         return $this->state(fn() => ["is_active" => false]);
+    }
+
+    private function attachRole(User $user, string $code): void
+    {
+        $roleId = DB::table("roles")->where("code", $code)->value("id")
+            ?? throw new RuntimeException("Role '{$code}' tidak ditemukan. Jalankan RoleSeeder dulu.");
+
+        DB::table("user_roles")->insertOrIgnore(["user_id" => $user->id, "role_id" => $roleId]);
     }
 }

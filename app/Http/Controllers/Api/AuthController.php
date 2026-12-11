@@ -9,6 +9,8 @@ use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+use function response;
+
 class AuthController extends Controller
 {
     public function __construct(private readonly AuthService $auth) {}

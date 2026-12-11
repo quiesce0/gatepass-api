@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\BackupOperation;
+use App\Enums\BackupScope;
+use App\Enums\BackupStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -11,17 +14,17 @@ return new class extends Migration {
         Schema::create("backup_runs", function (Blueprint $table): void {
             $table->uuid("id")->nullable(false);
             $table
-                ->enum("operation", ["BACKUP", "RESTORE"])
+                ->enum("operation", BackupOperation::values())
                 ->nullable(false)
-                ->default("BACKUP");
+                ->default(BackupOperation::BACKUP->value);
             $table
-                ->enum("scope", ["DATABASE", "ATTACHMENTS", "FULL"])
+                ->enum("scope", BackupScope::values())
                 ->nullable(false)
-                ->default("DATABASE");
+                ->default(BackupScope::DATABASE->value);
             $table
-                ->enum("status", ["RUNNING", "SUCCESS", "FAILED"])
+                ->enum("status", BackupStatus::values())
                 ->nullable(false)
-                ->default("RUNNING");
+                ->default(BackupStatus::RUNNING->value);
             $table->string("file_name", 255)->nullable()->default(null);
             $table->unsignedBigInteger("file_size_bytes")->nullable()->default(null);
             $table->char("checksum_sha256", 64)->nullable()->default(null);
