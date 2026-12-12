@@ -2,11 +2,11 @@
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasEnumHelpers;
+use App\Enums\Concerns\HasValues;
 
 enum BackupOperation: string
 {
-    use HasEnumHelpers;
+    use HasValues;
 
     case BACKUP = "BACKUP";
     case RESTORE = "RESTORE";

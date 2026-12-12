@@ -2,16 +2,15 @@
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasEnumHelpers;
+use App\Enums\Concerns\HasValues;
 
 enum RoleCode: string
 {
-    use HasEnumHelpers;
+    use HasValues;
 
     case ADMIN = "admin";
     case SECURITY = "security";
     case HR = "hr";
-    case SUPERVISOR = "supervisor";
     case EMPLOYEE = "employee";
 
     public function label(): string
@@ -20,7 +19,6 @@ enum RoleCode: string
             self::ADMIN => "Administrator",
             self::SECURITY => "Security",
             self::HR => "Personalia",
-            self::SUPERVISOR => "Supervisor",
             self::EMPLOYEE => "Karyawan",
         };
     }

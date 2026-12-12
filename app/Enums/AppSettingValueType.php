@@ -2,11 +2,11 @@
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasEnumHelpers;
+use App\Enums\Concerns\HasValues;
 
 enum AppSettingValueType: string
 {
-    use HasEnumHelpers;
+    use HasValues;
 
     case STRING = "STRING";
     case INTEGER = "INTEGER";

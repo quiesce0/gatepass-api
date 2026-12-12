@@ -9,7 +9,7 @@ return new class extends Migration {
     {
         Schema::create("employees", function (Blueprint $table): void {
             $table->uuid("id")->primary();
-            $table->string("nik", 30)->unique();
+            $table->string("national_id", 30)->unique();
             $table->string("full_name", 100);
             $table->foreignUuid("department_id")->constrained("departments");
             $table->enum("level", ["STAFF", "SUPERVISOR", "MANAGER"])->default("STAFF");

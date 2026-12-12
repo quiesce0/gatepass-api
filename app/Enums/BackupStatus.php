@@ -2,11 +2,11 @@
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasEnumHelpers;
+use App\Enums\Concerns\HasValues;
 
 enum BackupStatus: string
 {
-    use HasEnumHelpers;
+    use HasValues;
 
     case RUNNING = "RUNNING";
     case SUCCESS = "SUCCESS";

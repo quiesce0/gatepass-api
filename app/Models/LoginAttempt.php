@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\LoginAttemptFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
     "user_id",
-    "email",
+    "identifier",
     "ip_address",
     "user_agent",
     "is_success",
@@ -17,9 +19,9 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class LoginAttempt extends Model
 {
+    /** @use HasFactory<LoginAttemptFactory> */
+    use HasFactory;
     use HasUuids;
-
-    protected $table = "login_attempts";
 
     public $timestamps = false;
 
