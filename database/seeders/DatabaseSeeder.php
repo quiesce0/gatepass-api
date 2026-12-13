@@ -12,8 +12,13 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             DepartmentSeeder::class,
             GoodsCategorySeeder::class,
-            UserSeeder::class,
-            LoginAttemptSeeder::class,
         ]);
+
+        if (! app()->isProduction()) {
+            $this->call([
+                UserSeeder::class,
+                LoginAttemptSeeder::class,
+            ]);
+        }
     }
 }

@@ -2,19 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Models\Department;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class DepartmentSeeder extends Seeder
 {
+    private const NAMES = ["IT", "Security", "Warehouse", "Management", "Personalia", "Production"];
+
     public function run(): void
     {
-        $names = ["IT", "Security", "Warehouse", "Management", "Personalia", "Production"];
-
-        DB::table("departments")->upsert(
-            array_map(fn(string $name) => ["id" => (string) str()->uuid7(), "name" => $name], $names),
-            ["name"],
-            ["name"],
-        );
+        foreach (self::NAMES as $name) {
+            Department::firstOrCreate(["name" => $name]);
+        }
     }
 }
