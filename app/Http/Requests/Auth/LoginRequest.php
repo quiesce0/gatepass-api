@@ -12,15 +12,19 @@ class LoginRequest extends FormRequest
         return true;
     }
 
-    /**
-     * @return array<string, array<int, ValidationRule|string>>
-     */
+    /** @return array<string, array<int, ValidationRule|string>> */
     public function rules(): array
     {
         return [
-            "email" => ["required", "string", "email", "max:255"],
+            "national_id" => ["required", "string", "max:30"],
             "password" => ["required", "string"],
             "rememberMe" => ["sometimes", "boolean"],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ["national_id" => "NIK"];
     }
 }

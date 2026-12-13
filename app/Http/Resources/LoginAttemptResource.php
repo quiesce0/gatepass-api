@@ -6,19 +6,15 @@ use App\Models\LoginAttempt;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * @mixin LoginAttempt
- */
+/** @mixin LoginAttempt */
 class LoginAttemptResource extends JsonResource
 {
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [
             "id" => $this->id,
-            "email" => $this->email,
+            "identifier" => $this->identifier,
             "ip_address" => $this->ip_address,
             "user_agent" => $this->user_agent,
             "is_success" => $this->is_success,

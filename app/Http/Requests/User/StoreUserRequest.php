@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Requests\User;
+namespace App\Http\Requests\Master;
 
+use App\Enums\RoleCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -13,28 +13,19 @@ class StoreUserRequest extends FormRequest
         return true;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            "full_name" => ["required", "string", "max:100"],
-            "email" => ["required", "email:rfc", "max:255", Rule::unique("users", "email")],
-            "password" => ["required", "string", Password::defaults()],
-            "role_id" => ["required", Rule::exists("roles", "id")],
-            "department_id" => ["nullable", Rule::exists("departments", "id")],
-            "is_active" => ["boolean"],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            "email.unique" => "Email sudah dipakai.",
+            "employee_id" => [
+                "required",
+                "uuid",
+                Rule::exists("employees", "id")->where("is_active", true),
+                Rule::unique("users", "employee_id"),
+            ],
+            "email" => ["nullable", "email", "max:255", Rule::unique("users", "email")],
+            "roles" => ["sometimes", "array"],
+            "roles.*" => ["distinct", Rule::enum(RoleCode::class)],
         ];
     }
 }

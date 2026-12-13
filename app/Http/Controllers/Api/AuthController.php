@@ -3,45 +3,44 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-use function response;
-
 class AuthController extends Controller
 {
+    private const RELATIONS = ["employee.department", "employee.approvingDepartments", "roles"];
+
     public function __construct(private readonly AuthService $auth) {}
 
-    /**
-     * Authenticate the user and return the user with role and department.
-     */
     public function login(LoginRequest $request): UserResource
     {
         $user = $this->auth->login(
-            email: $request->validated("email"),
+            nationalId: $request->validated("national_id"),
             password: $request->validated("password"),
             remember: $request->boolean("rememberMe"),
         );
 
         $request->session()->regenerate();
 
-        return new UserResource($user->loadMissing(["role", "department"]));
+        return new UserResource($user->loadMissing(self::RELATIONS));
     }
 
-    /**
-     * Return the currently authenticated user with role and department.
-     */
     public function me(Request $request): UserResource
     {
-        return new UserResource($request->user()->loadMissing(["role", "department"]));
+        return new UserResource($request->user()->loadMissing(self::RELATIONS));
     }
 
-    /**
-     * End the session and rotate the CSRF token.
-     */
+    public function changePassword(ChangePasswordRequest $request): Response
+    {
+        $this->auth->changePassword($request->user(), $request->validated("password"));
+
+        return response()->noContent();
+    }
+
     public function logout(Request $request): Response
     {
         $this->auth->logout();

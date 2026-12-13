@@ -6,85 +6,85 @@ use App\Models\LoginAttempt;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
     public function __construct(private readonly Request $request) {}
 
-    /**
-     * Authenticate a user and record the login attempt.
-     *
-     * @throws ValidationException
-     */
-    public function login(
-        string $email,
-        string $password,
-        bool $remember = false,
-    ): User {
-        $user = User::query()->where("email", $email)->first();
+    /** @throws ValidationException */
+    public function login(string $nationalId, string $password, bool $remember = false): User
+    {
+        $user = User::query()
+            ->with("employee")
+            ->whereRelation("employee", "national_id", $nationalId)
+            ->first();
 
-        if (!$user || !Hash::check($password, $user->password)) {
-            $this->recordAttempt(
-                email: $email,
-                user: $user,
-                isSuccess: false,
-                failureReason: "invalid_credentials",
-            );
-
-            throw ValidationException::withMessages([
-                "email" => ["Email atau password salah."],
-            ]);
+        if (! $user || ! Hash::check($password, $user->password)) {
+            $this->fail($nationalId, $user, $user ? "invalid_credentials" : "user_not_found", "NIK atau password salah.");
         }
 
-        if (!$user->is_active) {
-            $this->recordAttempt(
-                email: $email,
-                user: $user,
-                isSuccess: false,
-                failureReason: "inactive_account",
-            );
-
-            throw ValidationException::withMessages([
-                "email" => ["Akun Anda tidak aktif. Hubungi administrator."],
-            ]);
+        if (! $user->is_active || ! $user->employee->is_active) {
+            $this->fail($nationalId, $user, "inactive_account", "Akun Anda tidak aktif. Hubungi administrator.");
         }
 
-        $user->forceFill([
-            "last_login_at" => now(),
-        ])->save();
+        $user->forceFill(["last_login_at" => now()])->save();
 
         Auth::guard("web")->login($user, $remember);
 
-        $this->recordAttempt(
-            email: $email,
-            user: $user,
-            isSuccess: true,
-        );
+        $this->recordAttempt($nationalId, $user);
 
         return $user;
     }
 
-    private function recordAttempt(
-        string $email,
-        ?User $user,
-        bool $isSuccess,
-        ?string $failureReason = null,
-    ): void {
-        LoginAttempt::query()->create([
-            "user_id" => $user?->id,
-            "email" => $email,
-            "ip_address" => $this->request->ip() ?? "0.0.0.0",
-            "user_agent" => mb_substr((string) $this->request->userAgent(), 0, 255),
-            "is_success" => $isSuccess,
-            "failure_reason" => $failureReason,
-            "attempted_at" => now(),
-        ]);
+    public function changePassword(User $user, string $password): void
+    {
+        DB::transaction(function () use ($user, $password): void {
+            $user->forceFill([
+                "password" => $password,
+                "must_change_password" => false,
+                "password_changed_at" => now(),
+                "remember_token" => Str::random(60),
+            ])->save();
+
+            $user->tokens()->delete();
+
+            DB::table(config("session.table", "sessions"))
+                ->where("user_id", $user->id)
+                ->where("id", "!=", $this->request->session()->getId())
+                ->delete();
+        });
+
+        $this->request->session()->forget(["password_hash_web", "password_hash_sanctum"]);
+        $this->request->session()->regenerate();
     }
 
     public function logout(): void
     {
         Auth::guard("web")->logout();
+    }
+
+    /** @throws ValidationException */
+    private function fail(string $nationalId, ?User $user, string $reason, string $message): never
+    {
+        $this->recordAttempt($nationalId, $user, $reason);
+
+        throw ValidationException::withMessages(["national_id" => [$message]]);
+    }
+
+    private function recordAttempt(string $nationalId, ?User $user, ?string $failureReason = null): void
+    {
+        LoginAttempt::query()->create([
+            "user_id" => $user?->id,
+            "identifier" => $nationalId,
+            "ip_address" => $this->request->ip() ?? "0.0.0.0",
+            "user_agent" => mb_substr((string) $this->request->userAgent(), 0, 255),
+            "is_success" => $failureReason === null,
+            "failure_reason" => $failureReason,
+            "attempted_at" => now(),
+        ]);
     }
 }
