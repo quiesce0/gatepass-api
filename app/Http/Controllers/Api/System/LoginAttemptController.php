@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class LoginAttemptController extends Controller
 {
     /**
-     * List login attempts, newest first, with totals over the same set.
+     * List login attempts with totals over the same filtered set.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -22,52 +22,32 @@ class LoginAttemptController extends Controller
             "status" => ["nullable", "in:success,failed"],
             "from" => ["nullable", "date"],
             "to" => ["nullable", "date", "after_or_equal:from"],
-            "sort" => ["nullable", "in:newest,oldest,username_asc,username_desc"],
+            "sort" => ["nullable", "in:newest,oldest,identifier_asc,identifier_desc"],
         ]);
 
-        $query = LoginAttempt::query();
+        $search = $request->string("q")->trim()->toString();
 
-        if ($q = $request->string("q")->trim()->toString()) {
-            $query->where("username", "like", "%{$q}%");
-        }
+        $query = LoginAttempt::query()
+            ->when($search !== "", fn(Builder $query) => $query->where("identifier", "like", "%" . addcslashes($search, "%_\\") . "%"))
+            ->when($request->input("status"), fn(Builder $query, string $status) => $query->where("is_success", $status === "success"))
+            ->when($request->date("from"), fn(Builder $query, $from) => $query->where("attempted_at", ">=", $from->startOfDay()))
+            ->when($request->date("to"), fn(Builder $query, $to) => $query->where("attempted_at", "<=", $to->endOfDay()));
 
-        if ($request->input("status") === "success") {
-            $query->where("is_success", true);
-        }
+        $sorted = clone $query;
 
-        if ($request->input("status") === "failed") {
-            $query->where("is_success", false);
-        }
+        match ($request->input("sort")) {
+            "oldest" => $sorted->oldest("attempted_at")->oldest("id"),
+            "identifier_asc" => $sorted->orderBy("identifier")->latest("attempted_at")->latest("id"),
+            "identifier_desc" => $sorted->orderByDesc("identifier")->latest("attempted_at")->latest("id"),
+            default => $sorted->latest("attempted_at")->latest("id"),
+        };
 
-        if ($request->filled("from")) {
-            $query->whereDate("attempted_at", ">=", $request->date("from"));
-        }
-
-        if ($request->filled("to")) {
-            $query->whereDate("attempted_at", "<=", $request->date("to"));
-        }
-
-        $attempts = (clone $query)
-            ->when(
-                $request->input("sort", "newest"),
-                fn(Builder $q, string $sort) => match ($sort) {
-                    "oldest" => $q->oldest("attempted_at")->oldest("id"),
-                    "username_asc" => $q->orderBy("username")->latest("attempted_at"),
-                    "username_desc" => $q->orderByDesc("username")->latest("attempted_at"),
-                    default => $q->latest("attempted_at")->latest("id"),
-                },
-            )
-            ->paginate($request->integer("per_page", 25));
-
-        return LoginAttemptResource::collection($attempts)->additional([
-            "summary" => $this->summary($query),
-        ]);
+        return LoginAttemptResource::collection($sorted->paginate($request->integer("per_page", 25)))
+            ->additional(["summary" => $this->summary($query)]);
     }
 
     /**
-     * Generate login attempt summary.
-     *
-     * @param Builder $query
+     * @param Builder<LoginAttempt> $query
      * @return array{total: int, success: int, failed: int, unique_users: int}
      */
     private function summary(Builder $query): array
@@ -76,9 +56,9 @@ class LoginAttemptController extends Controller
             ->toBase()
             ->selectRaw(
                 "count(*) as total,
-             coalesce(sum(is_success), 0) as success,
-             coalesce(sum(not is_success), 0) as failed,
-             count(distinct user_id) as unique_users",
+                coalesce(sum(is_success), 0) as success,
+                coalesce(sum(not is_success), 0) as failed,
+                count(distinct user_id) as unique_users",
             )
             ->first();
 

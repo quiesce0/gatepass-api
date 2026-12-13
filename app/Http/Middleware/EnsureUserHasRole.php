@@ -13,9 +13,7 @@ class EnsureUserHasRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $user = $request->user()?->loadMissing("role");
-
-        if ($user === null || !in_array($user->role->code, $roles, true)) {
+        if (! $request->user()?->roles()->whereIn("code", $roles)->exists()) {
             return response()->json(["message" => "Forbidden."], 403);
         }
 
