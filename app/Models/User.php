@@ -14,34 +14,36 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
-    "employee_id",
-    "email",
-    "password",
-    "is_active",
-    "must_change_password",
-    "password_changed_at",
-    "last_login_at",
+    'employee_id',
+    'email',
+    'password',
+    'is_active',
+    'must_change_password',
+    'password_changed_at',
+    'last_login_at',
 ])]
 #[Hidden([
-    "password",
-    "remember_token",
+    'password',
+    'remember_token',
 ])]
 class User extends Authenticatable
 {
     use HasApiTokens;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory;
+
     use HasUuids;
     use Notifiable;
 
     protected function casts(): array
     {
         return [
-            "password" => "hashed",
-            "is_active" => "boolean",
-            "must_change_password" => "boolean",
-            "password_changed_at" => "datetime",
-            "last_login_at" => "datetime",
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 
@@ -54,6 +56,6 @@ class User extends Authenticatable
     /** @return BelongsToMany<Role, User> */
     public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(Role::class, "user_roles");
+        return $this->belongsToMany(Role::class, 'user_roles');
     }
 }

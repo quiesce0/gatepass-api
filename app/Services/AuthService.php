@@ -19,21 +19,21 @@ class AuthService
     public function login(string $nationalId, string $password, bool $remember = false): User
     {
         $user = User::query()
-            ->with("employee")
-            ->whereRelation("employee", "national_id", $nationalId)
+            ->with('employee')
+            ->whereRelation('employee', 'national_id', $nationalId)
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->fail($nationalId, $user, $user ? "invalid_credentials" : "user_not_found", "NIK atau password salah.");
+            $this->fail($nationalId, $user, $user ? 'invalid_credentials' : 'user_not_found', 'NIK atau password salah.');
         }
 
         if (! $user->is_active || ! $user->employee->is_active) {
-            $this->fail($nationalId, $user, "inactive_account", "Akun Anda tidak aktif. Hubungi administrator.");
+            $this->fail($nationalId, $user, 'inactive_account', 'Akun Anda tidak aktif. Hubungi administrator.');
         }
 
-        $user->forceFill(["last_login_at" => now()])->save();
+        $user->forceFill(['last_login_at' => now()])->save();
 
-        Auth::guard("web")->login($user, $remember);
+        Auth::guard('web')->login($user, $remember);
 
         $this->recordAttempt($nationalId, $user);
 
@@ -44,27 +44,27 @@ class AuthService
     {
         DB::transaction(function () use ($user, $password): void {
             $user->forceFill([
-                "password" => $password,
-                "must_change_password" => false,
-                "password_changed_at" => now(),
-                "remember_token" => Str::random(60),
+                'password' => $password,
+                'must_change_password' => false,
+                'password_changed_at' => now(),
+                'remember_token' => Str::random(60),
             ])->save();
 
             $user->tokens()->delete();
 
-            DB::table(config("session.table", "sessions"))
-                ->where("user_id", $user->id)
-                ->where("id", "!=", $this->request->session()->getId())
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $this->request->session()->getId())
                 ->delete();
         });
 
-        $this->request->session()->forget(["password_hash_web", "password_hash_sanctum"]);
+        $this->request->session()->forget(['password_hash_web', 'password_hash_sanctum']);
         $this->request->session()->regenerate();
     }
 
     public function logout(): void
     {
-        Auth::guard("web")->logout();
+        Auth::guard('web')->logout();
     }
 
     /** @throws ValidationException */
@@ -72,19 +72,19 @@ class AuthService
     {
         $this->recordAttempt($nationalId, $user, $reason);
 
-        throw ValidationException::withMessages(["national_id" => [$message]]);
+        throw ValidationException::withMessages(['national_id' => [$message]]);
     }
 
     private function recordAttempt(string $nationalId, ?User $user, ?string $failureReason = null): void
     {
         LoginAttempt::query()->create([
-            "user_id" => $user?->id,
-            "identifier" => $nationalId,
-            "ip_address" => $this->request->ip() ?? "0.0.0.0",
-            "user_agent" => mb_substr((string) $this->request->userAgent(), 0, 255),
-            "is_success" => $failureReason === null,
-            "failure_reason" => $failureReason,
-            "attempted_at" => now(),
+            'user_id' => $user?->id,
+            'identifier' => $nationalId,
+            'ip_address' => $this->request->ip() ?? '0.0.0.0',
+            'user_agent' => mb_substr((string) $this->request->userAgent(), 0, 255),
+            'is_success' => $failureReason === null,
+            'failure_reason' => $failureReason,
+            'attempted_at' => now(),
         ]);
     }
 }

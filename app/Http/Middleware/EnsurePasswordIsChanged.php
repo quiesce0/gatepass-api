@@ -12,8 +12,8 @@ class EnsurePasswordIsChanged
     {
         if ($request->user()?->must_change_password) {
             return response()->json([
-                "message" => "Anda harus mengganti password terlebih dahulu.",
-                "code" => "PASSWORD_CHANGE_REQUIRED",
+                'message' => 'Anda harus mengganti password terlebih dahulu.',
+                'code' => 'PASSWORD_CHANGE_REQUIRED',
             ], 403);
         }
 

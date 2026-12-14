@@ -18,8 +18,8 @@ class StoreDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "name" => ["required", "string", "max:100", Rule::unique("departments", "name")],
-            "is_active" => ["sometimes", "boolean"],
+            'name' => ['required', 'string', 'max:100', Rule::unique('departments', 'name')],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -29,14 +29,15 @@ class StoreDepartmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            "name.unique" => "Nama departemen sudah digunakan.",
+            'name.unique' => 'Nama departemen sudah digunakan.',
         ];
     }
 
     protected function prepareForValidation(): void
     {
         if (is_string($this->name)) {
-            $this->merge(["name" => trim($this->name)]);
+            $this->merge(['name' => trim($this->name)]);
         }
     }
 }
+

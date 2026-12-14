@@ -9,18 +9,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
-    "user_id",
-    "identifier",
-    "ip_address",
-    "user_agent",
-    "is_success",
-    "failure_reason",
-    "attempted_at",
+    'user_id',
+    'identifier',
+    'ip_address',
+    'user_agent',
+    'is_success',
+    'failure_reason',
+    'attempted_at',
 ])]
 class LoginAttempt extends Model
 {
     /** @use HasFactory<LoginAttemptFactory> */
     use HasFactory;
+
     use HasUuids;
 
     public $timestamps = false;
@@ -28,8 +29,8 @@ class LoginAttempt extends Model
     protected function casts(): array
     {
         return [
-            "is_success" => "boolean",
-            "attempted_at" => "datetime",
+            'is_success' => 'boolean',
+            'attempted_at' => 'datetime',
         ];
     }
 }

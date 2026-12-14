@@ -11,16 +11,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    "permit_id",
-    "direction",
-    "officer_id",
-    "logged_at",
-    "note",
+    'permit_id',
+    'direction',
+    'officer_id',
+    'logged_at',
+    'note',
 ])]
 class GateLog extends Model
 {
     /** @use HasFactory<GateLogFactory> */
     use HasFactory;
+
     use HasUuids;
 
     public $timestamps = false;
@@ -28,8 +29,8 @@ class GateLog extends Model
     protected function casts(): array
     {
         return [
-            "direction" => GateDirection::class,
-            "logged_at" => "datetime",
+            'direction' => GateDirection::class,
+            'logged_at' => 'datetime',
         ];
     }
 
@@ -42,6 +43,6 @@ class GateLog extends Model
     /** @return BelongsTo<User, GateLog> */
     public function officer(): BelongsTo
     {
-        return $this->belongsTo(User::class, "officer_id");
+        return $this->belongsTo(User::class, 'officer_id');
     }
 }

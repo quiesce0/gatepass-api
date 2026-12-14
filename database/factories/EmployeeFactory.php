@@ -12,18 +12,18 @@ class EmployeeFactory extends Factory
     public function definition(): array
     {
         return [
-            "national_id" => fake()->unique()->numerify("2#####"),
-            "full_name" => fake()->name(),
-            "department_id" => fn () => Department::where("name", "Production")->value("id"),
-            "level" => "STAFF",
-            "is_active" => true,
+            'national_id' => fake()->unique()->numerify('2#####'),
+            'full_name' => fake()->name(),
+            'department_id' => fn () => Department::where('name', 'Production')->value('id'),
+            'level' => 'STAFF',
+            'is_active' => true,
         ];
     }
 
     public function inDepartment(string $name): static
     {
         return $this->state(fn (): array => [
-            "department_id" => Department::where("name", $name)->value("id"),
+            'department_id' => Department::where('name', $name)->value('id'),
         ]);
     }
 }

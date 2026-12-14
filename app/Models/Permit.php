@@ -14,37 +14,38 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    "permit_no",
-    "permit_type",
-    "requester_id",
-    "department_id",
-    "created_by",
-    "purpose",
-    "planned_out_at",
-    "planned_return_at",
-    "status",
-    "verify_token",
+    'permit_no',
+    'permit_type',
+    'requester_id',
+    'department_id',
+    'created_by',
+    'purpose',
+    'planned_out_at',
+    'planned_return_at',
+    'status',
+    'verify_token',
 ])]
 class Permit extends Model
 {
     /** @use HasFactory<PermitFactory> */
     use HasFactory;
+
     use HasUuids;
 
     protected function casts(): array
     {
         return [
-            "permit_type" => PermitType::class,
-            "status" => PermitStatus::class,
-            "planned_out_at" => "datetime",
-            "planned_return_at" => "datetime",
+            'permit_type' => PermitType::class,
+            'status' => PermitStatus::class,
+            'planned_out_at' => 'datetime',
+            'planned_return_at' => 'datetime',
         ];
     }
 
     /** @return BelongsTo<Employee, Permit> */
     public function requester(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, "requester_id");
+        return $this->belongsTo(Employee::class, 'requester_id');
     }
 
     /** @return BelongsTo<Department, Permit> */
@@ -56,7 +57,7 @@ class Permit extends Model
     /** @return BelongsTo<User, Permit> */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, "created_by");
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /** @return HasOne<GoodsPermit, Permit> */

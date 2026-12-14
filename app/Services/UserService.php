@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class UserService
 {
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array{0: User, 1: string} The account and its temporary password.
      */
     public function create(array $data): array
@@ -21,14 +21,14 @@ class UserService
 
         $user = DB::transaction(function () use ($data, $password): User {
             $user = User::create([
-                "employee_id" => $data["employee_id"],
-                "email" => $data["email"] ?? null,
-                "password" => $password,
-                "is_active" => true,
-                "must_change_password" => true,
+                'employee_id' => $data['employee_id'],
+                'email' => $data['email'] ?? null,
+                'password' => $password,
+                'is_active' => true,
+                'must_change_password' => true,
             ]);
 
-            $this->syncRoles($user, $data["roles"] ?? []);
+            $this->syncRoles($user, $data['roles'] ?? []);
 
             return $user;
         });
@@ -40,24 +40,24 @@ class UserService
     public function update(User $user, array $data, User $actor): User
     {
         return DB::transaction(function () use ($user, $data, $actor): User {
-            Role::where("code", RoleCode::ADMIN->value)->lockForUpdate()->firstOrFail();
+            Role::where('code', RoleCode::ADMIN->value)->lockForUpdate()->firstOrFail();
 
-            $deactivating = array_key_exists("is_active", $data) && ! $data["is_active"];
+            $deactivating = array_key_exists('is_active', $data) && ! $data['is_active'];
 
             if ($deactivating && $user->is($actor)) {
-                $this->fail("is_active", "Anda tidak dapat menonaktifkan akun sendiri.");
+                $this->fail('is_active', 'Anda tidak dapat menonaktifkan akun sendiri.');
             }
 
-            $removingAdmin = isset($data["roles"]) && ! in_array(RoleCode::ADMIN->value, $data["roles"], true);
+            $removingAdmin = isset($data['roles']) && ! in_array(RoleCode::ADMIN->value, $data['roles'], true);
 
             if (($deactivating || $removingAdmin) && $this->isLastAdmin($user)) {
-                $this->fail($deactivating ? "is_active" : "roles", "Admin terakhir tidak dapat dinonaktifkan atau dicabut.");
+                $this->fail($deactivating ? 'is_active' : 'roles', 'Admin terakhir tidak dapat dinonaktifkan atau dicabut.');
             }
 
-            $user->fill(array_intersect_key($data, array_flip(["email", "is_active"])))->save();
+            $user->fill(array_intersect_key($data, array_flip(['email', 'is_active'])))->save();
 
-            if (isset($data["roles"])) {
-                $this->syncRoles($user, $data["roles"]);
+            if (isset($data['roles'])) {
+                $this->syncRoles($user, $data['roles']);
             }
 
             if ($deactivating) {
@@ -71,16 +71,16 @@ class UserService
     public function resetPassword(User $user, User $actor): string
     {
         if ($user->is($actor)) {
-            $this->fail("user", "Gunakan menu ubah password untuk akun sendiri.");
+            $this->fail('user', 'Gunakan menu ubah password untuk akun sendiri.');
         }
 
         $password = $this->temporaryPassword();
 
         DB::transaction(function () use ($user, $password): void {
             $user->fill([
-                "password" => $password,
-                "must_change_password" => true,
-                "password_changed_at" => null,
+                'password' => $password,
+                'must_change_password' => true,
+                'password_changed_at' => null,
             ])->save();
 
             $this->revokeAccess($user);
@@ -94,26 +94,26 @@ class UserService
     {
         $codes = array_unique([...$codes, RoleCode::EMPLOYEE->value]);
 
-        $user->roles()->sync(Role::whereIn("code", $codes)->pluck("id"));
+        $user->roles()->sync(Role::whereIn('code', $codes)->pluck('id'));
     }
 
     private function isLastAdmin(User $user): bool
     {
         $adminIds = User::query()
-            ->where("is_active", true)
-            ->whereRelation("roles", "code", RoleCode::ADMIN->value)
+            ->where('is_active', true)
+            ->whereRelation('roles', 'code', RoleCode::ADMIN->value)
             ->limit(2)
-            ->pluck("id");
+            ->pluck('id');
 
         return $adminIds->count() === 1 && $adminIds->first() === $user->id;
     }
 
     private function revokeAccess(User $user): void
     {
-        $user->forceFill(["remember_token" => Str::random(60)])->save();
+        $user->forceFill(['remember_token' => Str::random(60)])->save();
         $user->tokens()->delete();
 
-        DB::table(config("session.table", "sessions"))->where("user_id", $user->id)->delete();
+        DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
     }
 
     private function temporaryPassword(): string

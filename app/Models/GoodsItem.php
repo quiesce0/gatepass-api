@@ -10,15 +10,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    "permit_id",
-    "item_name",
-    "qty",
-    "sort_order",
+    'permit_id',
+    'item_name',
+    'qty',
+    'sort_order',
 ])]
 class GoodsItem extends Model
 {
     /** @use HasFactory<GoodsItemFactory> */
     use HasFactory;
+
     use HasUuids;
 
     public $timestamps = false;
@@ -26,7 +27,7 @@ class GoodsItem extends Model
     protected function casts(): array
     {
         return [
-            "sort_order" => "integer",
+            'sort_order' => 'integer',
         ];
     }
 

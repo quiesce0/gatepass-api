@@ -12,11 +12,11 @@ class PermitAttachmentFactory extends Factory
     public function definition(): array
     {
         return [
-            "permit_id" => Permit::factory(),
-            "path" => "permits/".fake()->uuid().".jpg",
-            "original_name" => fake()->word().".jpg",
-            "mime" => "image/jpeg",
-            "size_bytes" => fake()->numberBetween(10_000, 2_000_000),
+            'permit_id' => Permit::factory(),
+            'path' => 'permits/'.fake()->uuid().'.jpg',
+            'original_name' => fake()->word().'.jpg',
+            'mime' => 'image/jpeg',
+            'size_bytes' => fake()->numberBetween(10_000, 2_000_000),
         ];
     }
 }

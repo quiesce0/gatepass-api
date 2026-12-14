@@ -20,37 +20,37 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const RELATIONS = ["employee.department", "employee.approvingDepartments", "roles"];
+    private const RELATIONS = ['employee.department', 'employee.approvingDepartments', 'roles'];
 
     public function __construct(private readonly UserService $users) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            "q" => ["nullable", "string", "max:100"],
-            "department_id" => ["nullable", "uuid"],
-            "role" => ["nullable", Rule::enum(RoleCode::class)],
-            "status" => ["nullable", "in:active,inactive"],
-            "per_page" => ["integer", "min:1", "max:100"],
+            'q' => ['nullable', 'string', 'max:100'],
+            'department_id' => ['nullable', 'uuid'],
+            'role' => ['nullable', Rule::enum(RoleCode::class)],
+            'status' => ['nullable', 'in:active,inactive'],
+            'per_page' => ['integer', 'min:1', 'max:100'],
         ]);
 
         $users = User::query()
             ->with(self::RELATIONS)
-            ->when($filters["q"] ?? null, function (Builder $query, string $search): void {
-                $like = "%" . addcslashes($search, "%_\\") . "%";
+            ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
+                $like = '%'.addcslashes($search, '%_\\').'%';
 
-                $query->whereHas("employee", fn(Builder $employee) => $employee->where(
-                    fn(Builder $match) => $match
-                        ->where("full_name", "like", $like)
-                        ->orWhere("national_id", "like", $like),
+                $query->whereHas('employee', fn (Builder $employee) => $employee->where(
+                    fn (Builder $match) => $match
+                        ->where('full_name', 'like', $like)
+                        ->orWhere('national_id', 'like', $like),
                 ));
             })
-            ->when($filters["department_id"] ?? null, fn(Builder $query, string $id) => $query->whereRelation("employee", "department_id", $id))
-            ->when($filters["role"] ?? null, fn(Builder $query, string $code) => $query->whereRelation("roles", "code", $code))
-            ->when($filters["status"] ?? null, fn(Builder $query, string $status) => $query->where("is_active", $status === "active"))
-            ->orderBy(Employee::select("full_name")->whereColumn("employees.id", "users.employee_id"))
-            ->orderBy("id")
-            ->paginate($request->integer("per_page", 25));
+            ->when($filters['department_id'] ?? null, fn (Builder $query, string $id) => $query->whereRelation('employee', 'department_id', $id))
+            ->when($filters['role'] ?? null, fn (Builder $query, string $code) => $query->whereRelation('roles', 'code', $code))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->orderBy(Employee::select('full_name')->whereColumn('employees.id', 'users.employee_id'))
+            ->orderBy('id')
+            ->paginate($request->integer('per_page', 25));
 
         return UserResource::collection($users);
     }
@@ -58,17 +58,17 @@ class UserController extends Controller
     public function options(): JsonResponse
     {
         return response()->json([
-            "data" => [
-                "roles" => array_map(
-                    fn(RoleCode $role): array => ["code" => $role->value, "name" => $role->label()],
+            'data' => [
+                'roles' => array_map(
+                    fn (RoleCode $role): array => ['code' => $role->value, 'name' => $role->label()],
                     RoleCode::cases(),
                 ),
-                "departments" => Department::query()->orderBy("name")->get(["id", "name"]),
-                "employees" => Employee::query()
-                    ->where("is_active", true)
-                    ->doesntHave("user")
-                    ->orderBy("full_name")
-                    ->get(["id", "national_id", "full_name"]),
+                'departments' => Department::query()->orderBy('name')->get(['id', 'name']),
+                'employees' => Employee::query()
+                    ->where('is_active', true)
+                    ->doesntHave('user')
+                    ->orderBy('full_name')
+                    ->get(['id', 'national_id', 'full_name']),
             ],
         ]);
     }
@@ -78,7 +78,7 @@ class UserController extends Controller
         [$user, $password] = $this->users->create($request->validated());
 
         return (new UserResource($user->load(self::RELATIONS)))
-            ->additional(["temporary_password" => $password])
+            ->additional(['temporary_password' => $password])
             ->response()
             ->setStatusCode(201);
     }
@@ -97,7 +97,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): Response
     {
-        $this->users->update($user, ["is_active" => false], $request->user());
+        $this->users->update($user, ['is_active' => false], $request->user());
 
         return response()->noContent();
     }
@@ -106,6 +106,6 @@ class UserController extends Controller
     {
         $password = $this->users->resetPassword($user, $request->user());
 
-        return response()->json(["temporary_password" => $password]);
+        return response()->json(['temporary_password' => $password]);
     }
 }

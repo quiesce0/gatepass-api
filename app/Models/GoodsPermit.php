@@ -11,21 +11,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    "permit_id",
-    "permit_type",
-    "category_id",
-    "ownership_status",
-    "borrow_note",
-    "vehicle_plate_no",
-    "vehicle_driver",
+    'permit_id',
+    'permit_type',
+    'category_id',
+    'ownership_status',
+    'borrow_note',
+    'vehicle_plate_no',
+    'vehicle_driver',
 ])]
 class GoodsPermit extends Model
 {
     /** @use HasFactory<GoodsPermitFactory> */
     use HasFactory;
-    protected $primaryKey = "permit_id";
 
-    protected $keyType = "string";
+    protected $primaryKey = 'permit_id';
+
+    protected $keyType = 'string';
 
     public $incrementing = false;
 
@@ -34,8 +35,8 @@ class GoodsPermit extends Model
     protected function casts(): array
     {
         return [
-            "permit_type" => PermitType::class,
-            "ownership_status" => OwnershipStatus::class,
+            'permit_type' => PermitType::class,
+            'ownership_status' => OwnershipStatus::class,
         ];
     }
 
@@ -48,6 +49,6 @@ class GoodsPermit extends Model
     /** @return BelongsTo<GoodsCategory, GoodsPermit> */
     public function category(): BelongsTo
     {
-        return $this->belongsTo(GoodsCategory::class, "category_id");
+        return $this->belongsTo(GoodsCategory::class, 'category_id');
     }
 }

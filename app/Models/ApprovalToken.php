@@ -9,19 +9,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    "token_hash",
-    "step_id",
-    "user_id",
-    "expires_at",
-    "used_at",
+    'token_hash',
+    'step_id',
+    'user_id',
+    'expires_at',
+    'used_at',
 ])]
 class ApprovalToken extends Model
 {
     /** @use HasFactory<ApprovalTokenFactory> */
     use HasFactory;
-    protected $primaryKey = "token_hash";
 
-    protected $keyType = "string";
+    protected $primaryKey = 'token_hash';
+
+    protected $keyType = 'string';
 
     public $incrementing = false;
 
@@ -30,15 +31,15 @@ class ApprovalToken extends Model
     protected function casts(): array
     {
         return [
-            "expires_at" => "datetime",
-            "used_at" => "datetime",
+            'expires_at' => 'datetime',
+            'used_at' => 'datetime',
         ];
     }
 
     /** @return BelongsTo<ApprovalStep, ApprovalToken> */
     public function step(): BelongsTo
     {
-        return $this->belongsTo(ApprovalStep::class, "step_id");
+        return $this->belongsTo(ApprovalStep::class, 'step_id');
     }
 
     /** @return BelongsTo<User, ApprovalToken> */
