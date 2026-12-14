@@ -18,13 +18,13 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            "employee_id" => Employee::factory(),
-            "email" => fake()->unique()->safeEmail(),
-            "password" => static::$password ??= Hash::make("password"),
-            "is_active" => true,
-            "remember_token" => null,
-            "password_changed_at" => null,
-            "last_login_at" => null,
+            'employee_id' => Employee::factory(),
+            'email' => fake()->unique()->safeEmail(),
+            'password' => static::$password ??= Hash::make('password'),
+            'is_active' => true,
+            'remember_token' => null,
+            'password_changed_at' => null,
+            'last_login_at' => null,
         ];
     }
 
@@ -37,7 +37,7 @@ class UserFactory extends Factory
     {
         return $this->afterCreating(function (User $user) use ($codes): void {
             foreach ($codes as $code) {
-                $roleId = Role::where("code", $code)->value("id")
+                $roleId = Role::where('code', $code)->value('id')
                     ?? throw new RuntimeException("Role '{$code}' tidak ditemukan. Jalankan RoleSeeder dulu.");
 
                 $user->roles()->syncWithoutDetaching([$roleId]);
@@ -47,6 +47,6 @@ class UserFactory extends Factory
 
     public function inactive(): static
     {
-        return $this->state(fn (): array => ["is_active" => false]);
+        return $this->state(fn (): array => ['is_active' => false]);
     }
 }

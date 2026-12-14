@@ -7,22 +7,24 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    "name",
-    "is_active",
+    'name',
+    'is_active',
 ])]
 class Department extends Model
 {
     /** @use HasFactory<DepartmentFactory> */
     use HasFactory;
+
     use HasUuids;
 
     protected function casts(): array
     {
         return [
-            "is_active" => "boolean",
+            'is_active' => 'boolean',
         ];
     }
 
@@ -30,5 +32,17 @@ class Department extends Model
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);
+    }
+
+    /** @return HasMany<Permit, Department> */
+    public function permits(): HasMany
+    {
+        return $this->hasMany(Permit::class);
+    }
+
+    /** @return BelongsToMany<Employee, Department> */
+    public function approvers(): BelongsToMany
+    {
+        return $this->belongsToMany(Employee::class, 'department_approvers');
     }
 }

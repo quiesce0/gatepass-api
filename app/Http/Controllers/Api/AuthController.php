@@ -12,16 +12,16 @@ use Illuminate\Http\Response;
 
 class AuthController extends Controller
 {
-    private const RELATIONS = ["employee.department", "employee.approvingDepartments", "roles"];
+    private const RELATIONS = ['employee.department', 'employee.approvingDepartments', 'roles'];
 
     public function __construct(private readonly AuthService $auth) {}
 
     public function login(LoginRequest $request): UserResource
     {
         $user = $this->auth->login(
-            nationalId: $request->validated("national_id"),
-            password: $request->validated("password"),
-            remember: $request->boolean("rememberMe"),
+            nationalId: $request->validated('national_id'),
+            password: $request->validated('password'),
+            remember: $request->boolean('remember_me'),
         );
 
         $request->session()->regenerate();
@@ -36,7 +36,7 @@ class AuthController extends Controller
 
     public function changePassword(ChangePasswordRequest $request): Response
     {
-        $this->auth->changePassword($request->user(), $request->validated("password"));
+        $this->auth->changePassword($request->user(), $request->validated('password'));
 
         return response()->noContent();
     }

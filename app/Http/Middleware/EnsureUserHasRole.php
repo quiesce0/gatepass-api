@@ -13,8 +13,8 @@ class EnsureUserHasRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (! $request->user()?->roles()->whereIn("code", $roles)->exists()) {
-            return response()->json(["message" => "Forbidden."], 403);
+        if (! $request->user()?->roles()->whereIn('code', $roles)->exists()) {
+            return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         return $next($request);

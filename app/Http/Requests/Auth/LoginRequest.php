@@ -16,15 +16,15 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "national_id" => ["required", "string", "max:30"],
-            "password" => ["required", "string"],
-            "rememberMe" => ["sometimes", "boolean"],
+            'national_id' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'string'],
+            'remember_me' => ['sometimes', 'boolean'],
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ["national_id" => "NIK"];
+        return ['national_id' => 'NIK'];
     }
 }

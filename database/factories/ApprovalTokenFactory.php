@@ -14,18 +14,18 @@ class ApprovalTokenFactory extends Factory
     public function definition(): array
     {
         return [
-            "token_hash" => hash("sha256", Str::random(64)),
-            "step_id" => ApprovalStep::factory(),
-            "user_id" => User::factory(),
-            "expires_at" => now()->addDays(2),
-            "used_at" => null,
+            'token_hash' => hash('sha256', Str::random(64)),
+            'step_id' => ApprovalStep::factory(),
+            'user_id' => User::factory(),
+            'expires_at' => now()->addDays(2),
+            'used_at' => null,
         ];
     }
 
     public function expired(): static
     {
         return $this->state(fn (): array => [
-            "expires_at" => now()->subMinute(),
+            'expires_at' => now()->subMinute(),
         ]);
     }
 }

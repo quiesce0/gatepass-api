@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable([
-    "code",
-    "name",
+    'code',
+    'name',
 ])]
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
+
     use HasUuids;
 
     public $timestamps = false;
@@ -24,6 +25,6 @@ class Role extends Model
     /** @return BelongsToMany<Permission, Role> */
     public function permissions(): BelongsToMany
     {
-        return $this->belongsToMany(Permission::class, "role_permissions");
+        return $this->belongsToMany(Permission::class, 'role_permissions');
     }
 }

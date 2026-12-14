@@ -13,13 +13,13 @@ class LoginAttemptResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "identifier" => $this->identifier,
-            "ip_address" => $this->ip_address,
-            "user_agent" => $this->user_agent,
-            "is_success" => $this->is_success,
-            "failure_reason" => $this->failure_reason,
-            "attempted_at" => $this->attempted_at,
+            'id' => $this->id,
+            'identifier' => $this->identifier,
+            'ip_address' => $this->ip_address,
+            'user_agent' => $this->user_agent,
+            'is_success' => $this->is_success,
+            'failure_reason' => $this->failure_reason,
+            'attempted_at' => $this->attempted_at,
         ];
     }
 }

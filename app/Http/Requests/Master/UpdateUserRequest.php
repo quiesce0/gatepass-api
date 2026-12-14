@@ -17,10 +17,10 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "email" => ["sometimes", "nullable", "email", "max:255", Rule::unique("users", "email")->ignore($this->route("user"))],
-            "roles" => ["sometimes", "array"],
-            "roles.*" => ["distinct", Rule::enum(RoleCode::class)],
-            "is_active" => ["sometimes", "boolean"],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))],
+            'roles' => ['sometimes', 'array'],
+            'roles.*' => ['distinct', Rule::enum(RoleCode::class)],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

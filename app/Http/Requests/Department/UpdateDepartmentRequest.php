@@ -18,14 +18,14 @@ class UpdateDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "name" => [
-                "sometimes",
-                "required",
-                "string",
-                "max:100",
-                Rule::unique("departments", "name")->ignore($this->route("department")),
+            'name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('departments', 'name')->ignore($this->route('department')),
             ],
-            "is_active" => ["sometimes", "boolean"],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -35,14 +35,14 @@ class UpdateDepartmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            "name.unique" => "Nama departemen sudah digunakan.",
+            'name.unique' => 'Nama departemen sudah digunakan.',
         ];
     }
 
     protected function prepareForValidation(): void
     {
         if (is_string($this->name)) {
-            $this->merge(["name" => trim($this->name)]);
+            $this->merge(['name' => trim($this->name)]);
         }
     }
 }

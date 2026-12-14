@@ -15,18 +15,18 @@ class GateLogFactory extends Factory
     public function definition(): array
     {
         return [
-            "permit_id" => Permit::factory()->approved(),
-            "direction" => GateDirection::Out,
-            "officer_id" => User::factory()->withRoles(RoleCode::SECURITY->value),
-            "logged_at" => now(),
-            "note" => null,
+            'permit_id' => Permit::factory()->approved(),
+            'direction' => GateDirection::Out,
+            'officer_id' => User::factory()->withRoles(RoleCode::SECURITY->value),
+            'logged_at' => now(),
+            'note' => null,
         ];
     }
 
     public function in(): static
     {
-        return $this->state(fn(): array => [
-            "direction" => GateDirection::In,
+        return $this->state(fn (): array => [
+            'direction' => GateDirection::In,
         ]);
     }
 }

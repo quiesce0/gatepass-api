@@ -15,32 +15,32 @@ class ApprovalStepFactory extends Factory
     public function definition(): array
     {
         return [
-            "permit_id" => Permit::factory(),
-            "step_no" => 1,
-            "stage" => ApprovalStage::Department,
-            "status" => ApprovalStatus::Pending,
-            "decided_by" => null,
-            "decided_at" => null,
-            "note" => null,
-            "is_override" => false,
+            'permit_id' => Permit::factory(),
+            'step_no' => 1,
+            'stage' => ApprovalStage::Department,
+            'status' => ApprovalStatus::Pending,
+            'decided_by' => null,
+            'decided_at' => null,
+            'note' => null,
+            'is_override' => false,
         ];
     }
 
     public function hr(): static
     {
-        return $this->state(fn(): array => [
-            "step_no" => 2,
-            "stage" => ApprovalStage::Hr,
-            "status" => ApprovalStatus::Waiting,
+        return $this->state(fn (): array => [
+            'step_no' => 2,
+            'stage' => ApprovalStage::Hr,
+            'status' => ApprovalStatus::Waiting,
         ]);
     }
 
     public function approved(): static
     {
-        return $this->state(fn(): array => [
-            "status" => ApprovalStatus::Approved,
-            "decided_by" => User::factory(),
-            "decided_at" => now(),
+        return $this->state(fn (): array => [
+            'status' => ApprovalStatus::Approved,
+            'decided_by' => User::factory(),
+            'decided_at' => now(),
         ]);
     }
 }

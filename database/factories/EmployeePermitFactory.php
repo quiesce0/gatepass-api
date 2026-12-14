@@ -15,10 +15,10 @@ class EmployeePermitFactory extends Factory
     public function definition(): array
     {
         return [
-            "permit_id" => Permit::factory()->employee(),
-            "permit_type" => PermitType::Employee,
-            "exit_type" => ExitType::Temporary,
-            "category" => ExitCategory::Duty,
+            'permit_id' => Permit::factory()->employee(),
+            'permit_type' => PermitType::Employee,
+            'exit_type' => ExitType::Temporary,
+            'category' => ExitCategory::Duty,
         ];
     }
 }

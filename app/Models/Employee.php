@@ -12,22 +12,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    "national_id",
-    "full_name",
-    "department_id",
-    "level",
-    "is_active",
+    'national_id',
+    'full_name',
+    'department_id',
+    'level',
+    'is_active',
 ])]
 class Employee extends Model
 {
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory;
+
     use HasUuids;
 
     protected function casts(): array
     {
         return [
-            "is_active" => "boolean",
+            'is_active' => 'boolean',
         ];
     }
 
@@ -46,6 +47,6 @@ class Employee extends Model
     /** @return BelongsToMany<Department, Employee> */
     public function approvingDepartments(): BelongsToMany
     {
-        return $this->belongsToMany(Department::class, "department_approvers");
+        return $this->belongsToMany(Department::class, 'department_approvers');
     }
 }

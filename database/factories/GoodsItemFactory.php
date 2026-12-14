@@ -12,10 +12,10 @@ class GoodsItemFactory extends Factory
     public function definition(): array
     {
         return [
-            "permit_id" => Permit::factory(),
-            "item_name" => fake()->words(2, true),
-            "qty" => fake()->numberBetween(1, 10)." pcs",
-            "sort_order" => 1,
+            'permit_id' => Permit::factory(),
+            'item_name' => fake()->words(2, true),
+            'qty' => fake()->numberBetween(1, 10).' pcs',
+            'sort_order' => 1,
         ];
     }
 }

@@ -13,18 +13,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable([
-    "permit_id",
-    "permit_type",
-    "exit_type",
-    "category",
+    'permit_id',
+    'permit_type',
+    'exit_type',
+    'category',
 ])]
 class EmployeePermit extends Model
 {
     /** @use HasFactory<EmployeePermitFactory> */
     use HasFactory;
-    protected $primaryKey = "permit_id";
 
-    protected $keyType = "string";
+    protected $primaryKey = 'permit_id';
+
+    protected $keyType = 'string';
 
     public $incrementing = false;
 
@@ -33,9 +34,9 @@ class EmployeePermit extends Model
     protected function casts(): array
     {
         return [
-            "permit_type" => PermitType::class,
-            "exit_type" => ExitType::class,
-            "category" => ExitCategory::class,
+            'permit_type' => PermitType::class,
+            'exit_type' => ExitType::class,
+            'category' => ExitCategory::class,
         ];
     }
 
@@ -48,6 +49,6 @@ class EmployeePermit extends Model
     /** @return BelongsToMany<Employee, EmployeePermit> */
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(Employee::class, "permit_participants", "permit_id", "employee_id");
+        return $this->belongsToMany(Employee::class, 'permit_participants', 'permit_id', 'employee_id');
     }
 }

@@ -11,7 +11,7 @@ class PermissionFactory extends Factory
     public function definition(): array
     {
         return [
-            "code" => fake()->unique()->slug(1).".".fake()->unique()->slug(1),
+            'code' => fake()->unique()->slug(1).'.'.fake()->unique()->slug(1),
         ];
     }
 }
