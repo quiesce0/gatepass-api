@@ -3,6 +3,7 @@
 use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Master\DepartmentController;
+use App\Http\Controllers\Api\Master\EmployeeController;
 use App\Http\Controllers\Api\Master\UserController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
 use App\Http\Controllers\HealthCheckController;
@@ -33,6 +34,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
             Route::middleware('role:'.RoleCode::ADMIN->value.','.RoleCode::HR->value)->group(function (): void {
                 Route::apiResource('departments', DepartmentController::class);
+
+                Route::get('/employees/options', [EmployeeController::class, 'options']);
+                Route::apiResource('employees', EmployeeController::class);
             });
         });
     });

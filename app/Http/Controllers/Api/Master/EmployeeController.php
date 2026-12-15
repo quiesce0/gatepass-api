@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers\Api\Master;
+
+use App\Enums\EmployeeLevel;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\StoreEmployeeRequest;
+use App\Http\Requests\Master\UpdateEmployeeRequest;
+use App\Http\Resources\EmployeeResource;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Services\EmployeeService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+
+class EmployeeController extends Controller
+{
+    private const RELATIONS = ['department', 'approvingDepartments'];
+
+    public function __construct(private readonly EmployeeService $employees) {}
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'department_id' => ['nullable', 'uuid'],
+            'level' => ['nullable', Rule::enum(EmployeeLevel::class)],
+            'status' => ['nullable', 'in:active,inactive'],
+            'per_page' => ['integer', 'min:1', 'max:100'],
+        ]);
+
+        $employees = Employee::query()
+            ->with(self::RELATIONS)
+            ->withExists('user')
+            ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+
+                $query->where(fn (Builder $match) => $match
+                    ->where('full_name', 'like', $like)
+                    ->orWhere('national_id', 'like', $like));
+            })
+            ->when($filters['department_id'] ?? null, fn (Builder $query, string $id) => $query->where('department_id', $id))
+            ->when($filters['level'] ?? null, fn (Builder $query, string $level) => $query->where('level', $level))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->orderBy('full_name')
+            ->orderBy('id')
+            ->paginate($request->integer('per_page', 25));
+
+        return EmployeeResource::collection($employees);
+    }
+
+    public function options(): JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'levels' => array_map(
+                    fn (EmployeeLevel $level): array => ['value' => $level->value, 'label' => $level->label()],
+                    EmployeeLevel::cases(),
+                ),
+                'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+            ],
+        ]);
+    }
+
+    public function store(StoreEmployeeRequest $request): JsonResponse
+    {
+        $employee = $this->employees->create($request->validated());
+
+        return $this->resource($employee)->response()->setStatusCode(201);
+    }
+
+    public function show(Employee $employee): EmployeeResource
+    {
+        return $this->resource($employee);
+    }
+
+    public function update(UpdateEmployeeRequest $request, Employee $employee): EmployeeResource
+    {
+        return $this->resource($this->employees->update($employee, $request->validated()));
+    }
+
+    /** Deletes an unused employee, otherwise deactivates it. */
+    public function destroy(Employee $employee): JsonResponse
+    {
+        $deleted = $this->employees->destroy($employee);
+
+        return response()->json([
+            'deleted' => $deleted,
+            'message' => $deleted
+                ? 'Karyawan dihapus.'
+                : 'Karyawan sudah dipakai, sehingga hanya dinonaktifkan.',
+        ]);
+    }
+
+    private function resource(Employee $employee): EmployeeResource
+    {
+        return new EmployeeResource($employee->load(self::RELATIONS)->loadExists('user'));
+    }
+}

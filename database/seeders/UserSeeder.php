@@ -15,8 +15,8 @@ class UserSeeder extends Seeder
     {
         $admin = $this->account('100001', 'Administrator', 'IT', 'admin@example.com', [RoleCode::ADMIN]);
         $this->account('100002', 'Employee Staff A', 'Production', 'employee@example.com');
-        $this->account('100003', 'Security Shift 1', 'Security', 'security@example.com', [RoleCode::SECURITY]);
-        $this->account('100004', 'HR Staff A', 'Personalia', 'hr@example.com', [RoleCode::HR]);
+        $this->account('100003', 'Security Commander', 'Security', 'security@example.com', [RoleCode::SECURITY]);
+        $this->account('100004', 'HR Staff A', 'HCB', 'hr@example.com', [RoleCode::HR]);
         $this->account('100005', 'Operational Supervisor', 'Production', 'supervisor@example.com', level: 'SUPERVISOR');
         $this->account('100006', 'Production Manager', 'Production', 'manager@example.com', level: 'MANAGER');
 
@@ -26,7 +26,7 @@ class UserSeeder extends Seeder
             User::factory()
                 ->count(2)
                 ->withRoles(RoleCode::HR->value)
-                ->state(['employee_id' => Employee::factory()->inDepartment('Personalia')])
+                ->state(['employee_id' => Employee::factory()->inDepartment('HCB')])
                 ->create();
         }
     }

@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Requests\Master;
+
+use App\Enums\EmployeeLevel;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreEmployeeRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'national_id' => ['required', 'string', 'max:30', Rule::unique('employees', 'national_id')],
+            'full_name' => ['required', 'string', 'max:255'],
+            'department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)],
+            'level' => ['required', Rule::enum(EmployeeLevel::class)],
+            'approving_department_ids' => ['sometimes', 'array'],
+            'approving_department_ids.*' => ['distinct', 'uuid', Rule::exists('departments', 'id')],
+        ];
+    }
+}
