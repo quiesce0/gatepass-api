@@ -4,6 +4,7 @@ use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Master\DepartmentController;
 use App\Http\Controllers\Api\Master\EmployeeController;
+use App\Http\Controllers\Api\Master\GoodsCategoryController;
 use App\Http\Controllers\Api\Master\UserController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
 use App\Http\Controllers\HealthCheckController;
@@ -20,23 +21,26 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('password.changed')->group(function (): void {
         Route::prefix('system')
-            ->middleware('role:'.RoleCode::ADMIN->value)
+            ->middleware('role:' . RoleCode::ADMIN->value)
             ->group(function (): void {
                 Route::get('/login-attempts', [LoginAttemptController::class, 'index']);
             });
 
         Route::prefix('master')->group(function (): void {
-            Route::middleware('role:'.RoleCode::ADMIN->value)->group(function (): void {
+            Route::middleware('role:' . RoleCode::ADMIN->value)->group(function (): void {
                 Route::get('/users/options', [UserController::class, 'options']);
                 Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
                 Route::apiResource('users', UserController::class);
             });
 
-            Route::middleware('role:'.RoleCode::ADMIN->value.','.RoleCode::HR->value)->group(function (): void {
+            Route::middleware('role:' . RoleCode::ADMIN->value . ',' . RoleCode::HR->value)->group(function (): void {
                 Route::apiResource('departments', DepartmentController::class);
 
                 Route::get('/employees/options', [EmployeeController::class, 'options']);
                 Route::apiResource('employees', EmployeeController::class);
+
+                Route::apiResource('goods-categories', GoodsCategoryController::class)
+                    ->parameters(['goods-categories' => 'goods_category']);
             });
         });
     });

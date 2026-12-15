@@ -16,7 +16,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'national_id' => ['required', 'string', 'max:30'],
+            'national_id' => ['required', 'string', 'max:16'],
             'password' => ['required', 'string'],
             'remember_me' => ['sometimes', 'boolean'],
         ];
