@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 class DepartmentSeeder extends Seeder
 {
-    private const NAMES = ['IT', 'Security', 'Warehouse', 'Management', 'Personalia', 'Production'];
+    private const NAMES = ['IT', 'Security', 'Warehouse', 'Management', 'HCB', 'Production'];
 
     public function run(): void
     {
