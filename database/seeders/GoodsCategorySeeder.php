@@ -8,12 +8,12 @@ use Illuminate\Database\Seeder;
 class GoodsCategorySeeder extends Seeder
 {
     private const CATEGORIES = [
-        ['Sample produk', 'CS, QC, R&D', '#2A3F9D', false],
-        ['Mesin / Peralatan Teknik', null, '#C2410C', false],
-        ['Limbah produksi', 'Tong, ember, plastik FG, pallet, karton bekas', '#4D7C0F', false],
-        ['Barang pribadi', 'Belanjaan, sample dari luar', '#BE185D', false],
-        ['Peralatan kantor', null, '#0E7490', false],
-        ['Kendaraan', 'No. Pol dan Driver', '#B91C1C', true],
+        ['Sampel Produk', 'Kebutuhan CS, QC, dan R&D', '#2563EB', false],
+        ['Mesin & Peralatan Teknik', 'Mesin, spare part, dan alat kerja teknis', '#D97706', false],
+        ['Limbah Produksi', 'Tong, ember, plastik FG, palet, dan karton bekas', '#16A34A', false],
+        ['Barang Pribadi', 'Milik pribadi, belanjaan, atau sampel dari luar', '#9333EA', false],
+        ['Peralatan Kantor', 'Perangkat IT, ATK, dokumen, dan inventaris kantor', '#0891B2', false],
+        ['Kendaraan', 'Wajib melengkapi nomor polisi dan nama pengemudi', '#E11D48', true],
     ];
 
     public function run(): void
