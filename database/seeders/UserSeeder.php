@@ -13,12 +13,12 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = $this->account('10000001', 'Administrator', 'IT', 'admin@example.com', [RoleCode::ADMIN]);
-        $this->account('10000002', 'Budi Santoso', 'Production', 'budi.santoso@example.com');
-        $this->account('10000003', 'Hendra Wijaya', 'Security', 'hendra.wijaya@example.com', [RoleCode::SECURITY]);
-        $this->account('10000004', 'Anisa Rahmawati', 'HCB', 'anisa.rahmawati@example.com', [RoleCode::HR]);
-        $this->account('10000005', 'Dedi Kurniawan', 'Production', 'dedi.kurniawan@example.com', level: 'SUPERVISOR');
-        $this->account('10000006', 'Siti Nurhaliza', 'Production', 'siti.nurhaliza@example.com', level: 'MANAGER');
+        $admin = $this->account('100001', 'Administrator', 'IT', 'admin@example.com', [RoleCode::ADMIN]);
+        $this->account('100002', 'Budi Santoso', 'Production', 'budi.santoso@example.com');
+        $this->account('100003', 'Hendra Wijaya', 'Security', 'hendra.wijaya@example.com', [RoleCode::SECURITY]);
+        $this->account('100004', 'Anisa Rahmawati', 'HCB', 'anisa.rahmawati@example.com', [RoleCode::HR]);
+        $this->account('100005', 'Dedi Kurniawan', 'Production', 'dedi.kurniawan@example.com', level: 'SUPERVISOR');
+        $this->account('100006', 'Siti Nurhaliza', 'Production', 'siti.nurhaliza@example.com', level: 'MANAGER');
 
         if ($admin->wasRecentlyCreated) {
             User::factory()->count(5)->create();

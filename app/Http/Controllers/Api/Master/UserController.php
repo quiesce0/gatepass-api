@@ -65,10 +65,17 @@ class UserController extends Controller
                 ),
                 'departments' => Department::query()->orderBy('name')->get(['id', 'name']),
                 'employees' => Employee::query()
+                    ->with('department:id,name')
                     ->where('is_active', true)
                     ->doesntHave('user')
                     ->orderBy('full_name')
-                    ->get(['id', 'national_id', 'full_name']),
+                    ->get(['id', 'national_id', 'full_name', 'department_id'])
+                    ->map(fn (Employee $employee): array => [
+                        'id' => $employee->id,
+                        'national_id' => $employee->national_id,
+                        'full_name' => $employee->full_name,
+                        'department' => $employee->department?->name,
+                    ]),
             ],
         ]);
     }
