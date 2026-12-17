@@ -13,11 +13,12 @@ class UserService
 {
     /**
      * @param  array<string, mixed>  $data
-     * @return array{0: User, 1: string} The account and its temporary password.
+     * @return array{0: User, 1: string|null} The account and its generated password, null when the admin chose one.
      */
     public function create(array $data): array
     {
-        $password = $this->temporaryPassword();
+        $generated = empty($data['password']);
+        $password = $data['password'] ?? $this->temporaryPassword();
 
         $user = DB::transaction(function () use ($data, $password): User {
             $user = User::create([
@@ -25,7 +26,7 @@ class UserService
                 'email' => $data['email'] ?? null,
                 'password' => $password,
                 'is_active' => true,
-                'must_change_password' => true,
+                'must_change_password' => $data['must_change_password'] ?? true,
             ]);
 
             $this->syncRoles($user, $data['roles'] ?? []);
@@ -33,7 +34,7 @@ class UserService
             return $user;
         });
 
-        return [$user, $password];
+        return [$user, $generated ? $password : null];
     }
 
     /** @param array<string, mixed> $data */

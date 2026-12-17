@@ -20,15 +20,46 @@ class UserSeeder extends Seeder
         $this->account('100005', 'Dedi Kurniawan', 'Production', 'dedi.kurniawan@example.com', level: 'SUPERVISOR');
         $this->account('100006', 'Siti Nurhaliza', 'Production', 'siti.nurhaliza@example.com', level: 'MANAGER');
 
+        $this->employee('100007', 'Rizky Pratama', 'Production');
+        $this->employee('100008', 'Dimas Saputra', 'Production');
+        $this->employee('100009', 'Putri Amelia', 'HCB');
+        $this->employee('100010', 'Andi Setiawan', 'Security');
+        $this->employee('100011', 'Maya Sari', 'Production');
+        $this->employee('100012', 'Fajar Nugroho', 'IT');
+        $this->employee('100013', 'Rina Marlina', 'HCB');
+        $this->employee('100014', 'Agus Salim', 'Production');
+        $this->employee('100015', 'Dewi Lestari', 'Production');
+        $this->employee('100016', 'Eko Prasetyo', 'Security');
+
         if ($admin->wasRecentlyCreated) {
+            Employee::factory()->count(20)->create();
+
             User::factory()->count(5)->create();
 
             User::factory()
                 ->count(2)
                 ->withRoles(RoleCode::HR->value)
-                ->state(['employee_id' => Employee::factory()->inDepartment('HCB')])
+                ->state([
+                    'employee_id' => Employee::factory()->inDepartment('HCB'),
+                ])
                 ->create();
         }
+    }
+
+    private function employee(
+        string $nationalId,
+        string $name,
+        string $department,
+    ): Employee {
+        return Employee::firstOrCreate(
+            ['national_id' => $nationalId],
+            [
+                'full_name' => $name,
+                'department_id' => Department::where('name', $department)->firstOrFail()->id,
+                'level' => 'STAFF',
+                'is_active' => true,
+            ],
+        );
     }
 
     /** @param list<RoleCode> $roles */
@@ -40,12 +71,15 @@ class UserSeeder extends Seeder
         array $roles = [],
         string $level = 'STAFF',
     ): User {
-        $employee = Employee::firstOrCreate(['national_id' => $nationalId], [
-            'full_name' => $name,
-            'department_id' => Department::where('name', $department)->firstOrFail()->id,
-            'level' => $level,
-            'is_active' => true,
-        ]);
+        $employee = Employee::firstOrCreate(
+            ['national_id' => $nationalId],
+            [
+                'full_name' => $name,
+                'department_id' => Department::where('name', $department)->firstOrFail()->id,
+                'level' => $level,
+                'is_active' => true,
+            ],
+        );
 
         if ($level !== 'STAFF') {
             DB::table('department_approvers')->insertOrIgnore([
@@ -56,6 +90,9 @@ class UserSeeder extends Seeder
 
         return $employee->user()->first() ?? User::factory()
             ->withRoles(...array_column($roles, 'value'))
-            ->create(['employee_id' => $employee->id, 'email' => $email]);
+            ->create([
+                'employee_id' => $employee->id,
+                'email' => $email,
+            ]);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Master;
 use App\Enums\RoleCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -24,6 +25,8 @@ class StoreUserRequest extends FormRequest
                 Rule::unique('users', 'employee_id'),
             ],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')],
+            'password' => ['nullable', 'string', Password::min(8)->letters()->numbers()],
+            'must_change_password' => ['sometimes', 'boolean'],
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['distinct', Rule::enum(RoleCode::class)],
         ];
