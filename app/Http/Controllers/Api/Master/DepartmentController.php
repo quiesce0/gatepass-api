@@ -25,7 +25,6 @@ class DepartmentController extends Controller
 
         $departments = Department::query()
             ->withCount('employees')
-            ->with('approvers')
             ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
             ->orderBy('name')
@@ -53,7 +52,6 @@ class DepartmentController extends Controller
         return $this->resource($department);
     }
 
-    /** Deletes an unused department, otherwise deactivates it. */
     public function destroy(Department $department): JsonResponse
     {
         $deleted = DB::transaction(function () use ($department): bool {
@@ -65,7 +63,6 @@ class DepartmentController extends Controller
                 return false;
             }
 
-            $locked->approvers()->detach();
             $locked->delete();
 
             return true;
@@ -81,6 +78,6 @@ class DepartmentController extends Controller
 
     private function resource(Department $department): DepartmentResource
     {
-        return new DepartmentResource($department->loadCount('employees')->load('approvers'));
+        return new DepartmentResource($department->loadCount('employees'));
     }
 }

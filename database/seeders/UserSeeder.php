@@ -7,7 +7,6 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class UserSeeder extends Seeder
 {
@@ -44,6 +43,25 @@ class UserSeeder extends Seeder
                 ])
                 ->create();
         }
+
+        $this->assignProductionApprovers();
+    }
+
+    /**
+     * Staff Production -> Dedi (Supervisor) -> Siti (Manager).
+     * Karyawan di departemen lain belum punya atasan; atur lewat menu Karyawan.
+     */
+    private function assignProductionApprovers(): void
+    {
+        $manager = Employee::where('national_id', '100006')->firstOrFail();
+        $supervisor = Employee::where('national_id', '100005')->firstOrFail();
+
+        $supervisor->approvers()->syncWithoutDetaching([$manager->id]);
+
+        Employee::query()
+            ->whereRelation('department', 'name', 'Production')
+            ->where('level', 'STAFF')
+            ->each(fn (Employee $employee) => $employee->approvers()->syncWithoutDetaching([$supervisor->id]));
     }
 
     private function employee(
@@ -80,13 +98,6 @@ class UserSeeder extends Seeder
                 'is_active' => true,
             ],
         );
-
-        if ($level !== 'STAFF') {
-            DB::table('department_approvers')->insertOrIgnore([
-                'department_id' => $employee->department_id,
-                'employee_id' => $employee->id,
-            ]);
-        }
 
         return $employee->user()->first() ?? User::factory()
             ->withRoles(...array_column($roles, 'value'))

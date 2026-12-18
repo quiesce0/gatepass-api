@@ -24,6 +24,13 @@ return new class extends Migration
             $table->unique(['permit_id', 'step_no']);
         });
 
+        Schema::create('approval_step_approvers', function (Blueprint $table): void {
+            $table->foreignUuid('step_id')->constrained('approval_steps')->cascadeOnDelete();
+            $table->foreignUuid('employee_id')->constrained('employees');
+            $table->primary(['step_id', 'employee_id']);
+            $table->index('employee_id');
+        });
+
         Schema::create('approval_tokens', function (Blueprint $table): void {
             $table->char('token_hash', 64)->primary();
             $table->foreignUuid('step_id')->constrained('approval_steps');
@@ -61,6 +68,7 @@ return new class extends Migration
         Schema::dropIfExists('permit_counters');
         Schema::dropIfExists('gate_logs');
         Schema::dropIfExists('approval_tokens');
+        Schema::dropIfExists('approval_step_approvers');
         Schema::dropIfExists('approval_steps');
     }
 };

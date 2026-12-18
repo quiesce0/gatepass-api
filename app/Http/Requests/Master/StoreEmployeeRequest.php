@@ -18,11 +18,11 @@ class StoreEmployeeRequest extends FormRequest
     {
         return [
             'national_id' => ['required', 'string', 'max:30', Rule::unique('employees', 'national_id')],
-            'full_name' => ['required', 'string', 'max:255'],
+            'full_name' => ['required', 'string', 'max:100'],
             'department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)],
             'level' => ['required', Rule::enum(EmployeeLevel::class)],
-            'approving_department_ids' => ['sometimes', 'array'],
-            'approving_department_ids.*' => ['distinct', 'uuid', Rule::exists('departments', 'id')],
+            'approver_ids' => ['sometimes', 'array', 'max:5'],
+            'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')],
         ];
     }
 }

@@ -28,8 +28,8 @@ class UserResource extends JsonResource
                 fn () => $this->employee->department?->only(['id', 'name']),
             ),
             'is_approver' => $this->when(
-                $this->relationLoaded('employee') && $this->employee->relationLoaded('approvingDepartments'),
-                fn () => $this->employee->approvingDepartments->isNotEmpty(),
+                $this->relationLoaded('employee') && $this->employee->relationLoaded('activeSubordinates'),
+                fn () => $this->employee->activeSubordinates->isNotEmpty(),
             ),
             'is_active' => $this->is_active,
             'must_change_password' => $this->must_change_password,
