@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const RELATIONS = ['employee.department', 'employee.approvingDepartments', 'roles'];
+    private const RELATIONS = ['employee.department', 'employee.activeSubordinates', 'roles'];
 
     public function __construct(private readonly UserService $users) {}
 

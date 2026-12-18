@@ -10,13 +10,15 @@ use Illuminate\Validation\ValidationException;
 
 class EmployeeService
 {
+    public const MAX_APPROVERS = 5;
+
     /** @param array<string, mixed> $data */
     public function create(array $data): Employee
     {
         return DB::transaction(function () use ($data): Employee {
-            $approverIds = $data['approving_department_ids'] ?? [];
+            $approverIds = $data['approver_ids'] ?? [];
 
-            $this->assertCanBeApprover(EmployeeLevel::from($data['level']), $approverIds);
+            $this->assertValidApprovers(EmployeeLevel::from($data['level']), $approverIds, []);
 
             $employee = Employee::create([
                 'national_id' => $data['national_id'],
@@ -26,7 +28,7 @@ class EmployeeService
                 'is_active' => true,
             ]);
 
-            $employee->approvingDepartments()->sync($approverIds);
+            $employee->approvers()->sync($approverIds);
 
             return $employee;
         });
@@ -39,12 +41,19 @@ class EmployeeService
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
 
             $level = array_key_exists('level', $data) ? EmployeeLevel::from($data['level']) : $employee->level;
-            $syncApprovers = array_key_exists('approving_department_ids', $data);
-            $approverIds = $syncApprovers
-                ? $data['approving_department_ids']
-                : $employee->approvingDepartments()->pluck('departments.id')->all();
+            $levelChanged = $level !== $employee->level;
 
-            $this->assertCanBeApprover($level, $approverIds);
+            $existingIds = $employee->approvers()->pluck('employees.id')->all();
+            $syncApprovers = array_key_exists('approver_ids', $data);
+            $approverIds = $syncApprovers ? $data['approver_ids'] : $existingIds;
+
+            if ($syncApprovers || $levelChanged) {
+                $this->assertValidApprovers($level, $approverIds, $existingIds);
+            }
+
+            if ($levelChanged) {
+                $this->assertSubordinatesBelow($employee, $level);
+            }
 
             if (isset($data['department_id']) && $data['department_id'] !== $employee->department_id) {
                 if (! Department::query()->whereKey($data['department_id'])->where('is_active', true)->exists()) {
@@ -53,7 +62,7 @@ class EmployeeService
             }
 
             if (array_key_exists('is_active', $data) && ! $data['is_active'] && $employee->is_active) {
-                $this->assertCanDeactivate($employee, $approverIds);
+                $this->assertCanDeactivate($employee);
             }
 
             $employee->fill(array_intersect_key(
@@ -62,14 +71,13 @@ class EmployeeService
             ))->save();
 
             if ($syncApprovers) {
-                $employee->approvingDepartments()->sync($approverIds);
+                $employee->approvers()->sync($approverIds);
             }
 
             return $employee;
         });
     }
 
-    /** Deletes an unused employee, otherwise deactivates it. */
     public function destroy(Employee $employee): bool
     {
         return DB::transaction(function () use ($employee): bool {
@@ -77,41 +85,93 @@ class EmployeeService
 
             $used = $locked->user()->exists()
                 || DB::table('permits')->where('requester_id', $locked->id)->exists()
-                || DB::table('permit_participants')->where('employee_id', $locked->id)->exists();
+                || DB::table('permit_participants')->where('employee_id', $locked->id)->exists()
+                || DB::table('approval_step_approvers')->where('employee_id', $locked->id)->exists()
+                || DB::table('employee_approvers')->where('approver_id', $locked->id)->exists();
 
             if ($used) {
                 if ($locked->is_active) {
-                    $this->assertCanDeactivate($locked, $locked->approvingDepartments()->pluck('departments.id')->all());
+                    $this->assertCanDeactivate($locked);
                     $locked->update(['is_active' => false]);
                 }
 
                 return false;
             }
 
-            $locked->approvingDepartments()->detach();
+            $locked->approvers()->detach();
             $locked->delete();
 
             return true;
         });
     }
 
-    /** @param list<string> $departmentIds */
-    private function assertCanBeApprover(EmployeeLevel $level, array $departmentIds): void
+    /**
+     * @param  list<string>  $approverIds
+     * @param  list<string>  $existingIds  Atasan yang sudah terpasang; boleh tetap meski kini nonaktif.
+     */
+    private function assertValidApprovers(EmployeeLevel $level, array $approverIds, array $existingIds): void
     {
-        if (! $level->canApprove() && $departmentIds !== []) {
-            $this->fail('approving_department_ids', 'Staff tidak dapat menjadi atasan departemen.');
+        if ($approverIds === []) {
+            return;
+        }
+
+        if (count($approverIds) > self::MAX_APPROVERS) {
+            $this->fail('approver_ids', 'Maksimal '.self::MAX_APPROVERS.' atasan per karyawan.');
+        }
+
+        if ($level === EmployeeLevel::MANAGER) {
+            $this->fail('approver_ids', 'Manager tidak memiliki atasan.');
+        }
+
+        $approvers = Employee::query()->whereKey($approverIds)->lockForUpdate()->get();
+
+        if ($approvers->count() !== count($approverIds)) {
+            $this->fail('approver_ids', 'Atasan tidak ditemukan.');
+        }
+
+        foreach ($approvers as $approver) {
+            if ($approver->level->rank() <= $level->rank()) {
+                $this->fail('approver_ids', "{$approver->full_name} tidak dapat menjadi atasan karena levelnya tidak lebih tinggi.");
+            }
+
+            if (! $approver->is_active && ! in_array($approver->id, $existingIds, true)) {
+                $this->fail('approver_ids', "{$approver->full_name} tidak aktif.");
+            }
         }
     }
 
-    /** @param list<string> $approverIds */
-    private function assertCanDeactivate(Employee $employee, array $approverIds): void
+    private function assertSubordinatesBelow(Employee $employee, EmployeeLevel $level): void
+    {
+        $conflict = $employee->subordinates()->get()->first(
+            fn (Employee $subordinate): bool => $subordinate->level->rank() >= $level->rank(),
+        );
+
+        if ($conflict !== null) {
+            $this->fail('level', "Level tidak dapat diubah karena {$conflict->full_name} masih menjadi bawahan dengan level setara atau lebih tinggi.");
+        }
+    }
+
+    private function assertCanDeactivate(Employee $employee): void
     {
         if ($employee->user()->where('is_active', true)->exists()) {
             $this->fail('is_active', 'Karyawan masih memiliki akun aktif. Nonaktifkan akunnya terlebih dahulu.');
         }
 
-        if ($approverIds !== []) {
-            $this->fail('is_active', 'Karyawan masih menjadi atasan departemen. Cabut status atasan terlebih dahulu.');
+        $orphaned = DB::table('employee_approvers as ea')
+            ->join('employees as e', 'e.id', '=', 'ea.employee_id')
+            ->where('ea.approver_id', $employee->id)
+            ->where('e.is_active', true)
+            ->whereNotExists(fn ($query) => $query
+                ->select(DB::raw(1))
+                ->from('employee_approvers as other')
+                ->join('employees as o', 'o.id', '=', 'other.approver_id')
+                ->whereColumn('other.employee_id', 'ea.employee_id')
+                ->where('other.approver_id', '<>', $employee->id)
+                ->where('o.is_active', true))
+            ->count();
+
+        if ($orphaned > 0) {
+            $this->fail('is_active', "Karyawan menjadi satu-satunya atasan aktif bagi {$orphaned} karyawan. Atur ulang atasan mereka terlebih dahulu.");
         }
     }
 

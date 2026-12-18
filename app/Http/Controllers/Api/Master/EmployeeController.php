@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
-    private const RELATIONS = ['department', 'approvingDepartments'];
+    private const RELATIONS = ['department', 'approvers'];
 
     public function __construct(private readonly EmployeeService $employees) {}
 
@@ -29,11 +29,14 @@ class EmployeeController extends Controller
             'department_id' => ['nullable', 'uuid'],
             'level' => ['nullable', Rule::enum(EmployeeLevel::class)],
             'status' => ['nullable', 'in:active,inactive'],
+            'approver_id' => ['nullable', 'uuid'],
+            'without_approver' => ['nullable', 'boolean'],
             'per_page' => ['integer', 'min:1', 'max:100'],
         ]);
 
         $employees = Employee::query()
             ->with(self::RELATIONS)
+            ->withCount('subordinates')
             ->withExists('user')
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
@@ -45,6 +48,13 @@ class EmployeeController extends Controller
             ->when($filters['department_id'] ?? null, fn (Builder $query, string $id) => $query->where('department_id', $id))
             ->when($filters['level'] ?? null, fn (Builder $query, string $level) => $query->where('level', $level))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->when($filters['approver_id'] ?? null, fn (Builder $query, string $id) => $query->whereHas(
+                'approvers',
+                fn (Builder $approver) => $approver->where('employee_approvers.approver_id', $id),
+            ))
+            ->when($request->boolean('without_approver'), fn (Builder $query) => $query
+                ->where('level', '<>', EmployeeLevel::MANAGER->value)
+                ->doesntHave('approvers'))
             ->orderBy('full_name')
             ->orderBy('id')
             ->paginate($request->integer('per_page', 25));
@@ -61,6 +71,11 @@ class EmployeeController extends Controller
                     EmployeeLevel::cases(),
                 ),
                 'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+                'approvers' => Employee::query()
+                    ->where('is_active', true)
+                    ->whereIn('level', [EmployeeLevel::SUPERVISOR->value, EmployeeLevel::MANAGER->value])
+                    ->orderBy('full_name')
+                    ->get(['id', 'national_id', 'full_name', 'level', 'department_id']),
             ],
         ]);
     }
@@ -82,7 +97,6 @@ class EmployeeController extends Controller
         return $this->resource($this->employees->update($employee, $request->validated()));
     }
 
-    /** Deletes an unused employee, otherwise deactivates it. */
     public function destroy(Employee $employee): JsonResponse
     {
         $deleted = $this->employees->destroy($employee);
@@ -97,6 +111,8 @@ class EmployeeController extends Controller
 
     private function resource(Employee $employee): EmployeeResource
     {
-        return new EmployeeResource($employee->load(self::RELATIONS)->loadExists('user'));
+        return new EmployeeResource(
+            $employee->load(self::RELATIONS)->loadCount('subordinates')->loadExists('user'),
+        );
     }
 }

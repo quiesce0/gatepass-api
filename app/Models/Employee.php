@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EmployeeLevel;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -28,6 +29,7 @@ class Employee extends Model
     protected function casts(): array
     {
         return [
+            'level' => EmployeeLevel::class,
             'is_active' => 'boolean',
         ];
     }
@@ -44,9 +46,21 @@ class Employee extends Model
         return $this->hasOne(User::class);
     }
 
-    /** @return BelongsToMany<Department, Employee> */
-    public function approvingDepartments(): BelongsToMany
+    /** @return BelongsToMany<Employee, Employee> */
+    public function approvers(): BelongsToMany
     {
-        return $this->belongsToMany(Department::class, 'department_approvers');
+        return $this->belongsToMany(self::class, 'employee_approvers', 'employee_id', 'approver_id');
+    }
+
+    /** @return BelongsToMany<Employee, Employee> */
+    public function subordinates(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'employee_approvers', 'approver_id', 'employee_id');
+    }
+
+    /** @return BelongsToMany<Employee, Employee> */
+    public function activeSubordinates(): BelongsToMany
+    {
+        return $this->subordinates()->where('employees.is_active', true);
     }
 }

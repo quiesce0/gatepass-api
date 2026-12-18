@@ -17,8 +17,12 @@ enum EmployeeLevel: string
         };
     }
 
-    public function canApprove(): bool
+    public function rank(): int
     {
-        return $this !== self::STAFF;
+        return match ($this) {
+            self::STAFF => 0,
+            self::SUPERVISOR => 1,
+            self::MANAGER => 2,
+        };
     }
 }
