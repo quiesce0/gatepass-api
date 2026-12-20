@@ -4,6 +4,7 @@ use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Master\DepartmentController;
 use App\Http\Controllers\Api\Master\EmployeeController;
+use App\Http\Controllers\Api\Master\EmployeeImportController;
 use App\Http\Controllers\Api\Master\GoodsCategoryController;
 use App\Http\Controllers\Api\Master\UserController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
@@ -37,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::apiResource('departments', DepartmentController::class);
 
                 Route::get('/employees/options', [EmployeeController::class, 'options']);
+                Route::post('/employees/import', EmployeeImportController::class)->middleware('throttle:10,1');
                 Route::apiResource('employees', EmployeeController::class);
 
                 Route::apiResource('goods-categories', GoodsCategoryController::class)

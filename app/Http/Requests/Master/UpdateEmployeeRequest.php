@@ -22,6 +22,7 @@ class UpdateEmployeeRequest extends FormRequest
             'department_id' => ['sometimes', 'required', 'uuid', Rule::exists('departments', 'id')],
             'level' => ['sometimes', 'required', Rule::enum(EmployeeLevel::class)],
             'is_active' => ['sometimes', 'boolean'],
+            'self_approve' => ['sometimes', 'boolean'],
             'approver_ids' => ['sometimes', 'array', 'max:5'],
             'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')],
         ];

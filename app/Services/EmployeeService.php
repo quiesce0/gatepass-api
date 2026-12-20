@@ -16,15 +16,19 @@ class EmployeeService
     public function create(array $data): Employee
     {
         return DB::transaction(function () use ($data): Employee {
+            $level = EmployeeLevel::from($data['level']);
             $approverIds = $data['approver_ids'] ?? [];
+            $selfApprove = (bool) ($data['self_approve'] ?? false);
 
-            $this->assertValidApprovers(EmployeeLevel::from($data['level']), $approverIds, []);
+            $this->assertSelfApprove($level, $selfApprove, $approverIds);
+            $this->assertValidApprovers($level, $approverIds, []);
 
             $employee = Employee::create([
                 'national_id' => $data['national_id'],
                 'full_name' => $data['full_name'],
                 'department_id' => $data['department_id'],
                 'level' => $data['level'],
+                'self_approve' => $selfApprove,
                 'is_active' => true,
             ]);
 
@@ -47,6 +51,12 @@ class EmployeeService
             $syncApprovers = array_key_exists('approver_ids', $data);
             $approverIds = $syncApprovers ? $data['approver_ids'] : $existingIds;
 
+            $selfApprove = array_key_exists('self_approve', $data)
+                ? (bool) $data['self_approve']
+                : $employee->self_approve && $level === EmployeeLevel::SUPERVISOR;
+
+            $this->assertSelfApprove($level, $selfApprove, $approverIds);
+
             if ($syncApprovers || $levelChanged) {
                 $this->assertValidApprovers($level, $approverIds, $existingIds);
             }
@@ -65,10 +75,13 @@ class EmployeeService
                 $this->assertCanDeactivate($employee);
             }
 
-            $employee->fill(array_intersect_key(
-                $data,
-                array_flip(['national_id', 'full_name', 'department_id', 'level', 'is_active']),
-            ))->save();
+            $employee->fill([
+                ...array_intersect_key(
+                    $data,
+                    array_flip(['national_id', 'full_name', 'department_id', 'level', 'is_active']),
+                ),
+                'self_approve' => $selfApprove,
+            ])->save();
 
             if ($syncApprovers) {
                 $employee->approvers()->sync($approverIds);
@@ -105,6 +118,22 @@ class EmployeeService
         });
     }
 
+    /** @param list<string> $approverIds */
+    private function assertSelfApprove(EmployeeLevel $level, bool $selfApprove, array $approverIds): void
+    {
+        if (! $selfApprove) {
+            return;
+        }
+
+        if ($level !== EmployeeLevel::SUPERVISOR) {
+            $this->fail('self_approve', 'Persetujuan sendiri hanya untuk Supervisor.');
+        }
+
+        if ($approverIds !== []) {
+            $this->fail('self_approve', 'Persetujuan sendiri tidak dapat digabung dengan atasan. Kosongkan atasan terlebih dahulu.');
+        }
+    }
+
     /**
      * @param  list<string>  $approverIds
      * @param  list<string>  $existingIds  Atasan yang sudah terpasang; boleh tetap meski kini nonaktif.
@@ -116,7 +145,7 @@ class EmployeeService
         }
 
         if (count($approverIds) > self::MAX_APPROVERS) {
-            $this->fail('approver_ids', 'Maksimal '.self::MAX_APPROVERS.' atasan per karyawan.');
+            $this->fail('approver_ids', 'Maksimal ' . self::MAX_APPROVERS . ' atasan per karyawan.');
         }
 
         if ($level === EmployeeLevel::MANAGER) {
@@ -143,7 +172,7 @@ class EmployeeService
     private function assertSubordinatesBelow(Employee $employee, EmployeeLevel $level): void
     {
         $conflict = $employee->subordinates()->get()->first(
-            fn (Employee $subordinate): bool => $subordinate->level->rank() >= $level->rank(),
+            fn(Employee $subordinate): bool => $subordinate->level->rank() >= $level->rank(),
         );
 
         if ($conflict !== null) {
@@ -161,7 +190,7 @@ class EmployeeService
             ->join('employees as e', 'e.id', '=', 'ea.employee_id')
             ->where('ea.approver_id', $employee->id)
             ->where('e.is_active', true)
-            ->whereNotExists(fn ($query) => $query
+            ->whereNotExists(fn($query) => $query
                 ->select(DB::raw(1))
                 ->from('employee_approvers as other')
                 ->join('employees as o', 'o.id', '=', 'other.approver_id')

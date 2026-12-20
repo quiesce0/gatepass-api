@@ -21,6 +21,7 @@ class StoreEmployeeRequest extends FormRequest
             'full_name' => ['required', 'string', 'max:100'],
             'department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)],
             'level' => ['required', Rule::enum(EmployeeLevel::class)],
+            'self_approve' => ['sometimes', 'boolean'],
             'approver_ids' => ['sometimes', 'array', 'max:5'],
             'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')],
         ];

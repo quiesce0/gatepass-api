@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'full_name',
     'department_id',
     'level',
+    'self_approve',
     'is_active',
 ])]
 class Employee extends Model
@@ -30,6 +31,7 @@ class Employee extends Model
     {
         return [
             'level' => EmployeeLevel::class,
+            'self_approve' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

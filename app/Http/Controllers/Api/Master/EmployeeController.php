@@ -39,21 +39,22 @@ class EmployeeController extends Controller
             ->withCount('subordinates')
             ->withExists('user')
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
-                $like = '%'.addcslashes($search, '%_\\').'%';
+                $like = '%' . addcslashes($search, '%_\\') . '%';
 
-                $query->where(fn (Builder $match) => $match
+                $query->where(fn(Builder $match) => $match
                     ->where('full_name', 'like', $like)
                     ->orWhere('national_id', 'like', $like));
             })
-            ->when($filters['department_id'] ?? null, fn (Builder $query, string $id) => $query->where('department_id', $id))
-            ->when($filters['level'] ?? null, fn (Builder $query, string $level) => $query->where('level', $level))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
-            ->when($filters['approver_id'] ?? null, fn (Builder $query, string $id) => $query->whereHas(
+            ->when($filters['department_id'] ?? null, fn(Builder $query, string $id) => $query->where('department_id', $id))
+            ->when($filters['level'] ?? null, fn(Builder $query, string $level) => $query->where('level', $level))
+            ->when($filters['status'] ?? null, fn(Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->when($filters['approver_id'] ?? null, fn(Builder $query, string $id) => $query->whereHas(
                 'approvers',
-                fn (Builder $approver) => $approver->where('employee_approvers.approver_id', $id),
+                fn(Builder $approver) => $approver->where('employee_approvers.approver_id', $id),
             ))
-            ->when($request->boolean('without_approver'), fn (Builder $query) => $query
+            ->when($request->boolean('without_approver'), fn(Builder $query) => $query
                 ->where('level', '<>', EmployeeLevel::MANAGER->value)
+                ->where('self_approve', false)
                 ->doesntHave('approvers'))
             ->orderBy('full_name')
             ->orderBy('id')
@@ -67,7 +68,7 @@ class EmployeeController extends Controller
         return response()->json([
             'data' => [
                 'levels' => array_map(
-                    fn (EmployeeLevel $level): array => ['value' => $level->value, 'label' => $level->label()],
+                    fn(EmployeeLevel $level): array => ['value' => $level->value, 'label' => $level->label()],
                     EmployeeLevel::cases(),
                 ),
                 'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'is_active']),

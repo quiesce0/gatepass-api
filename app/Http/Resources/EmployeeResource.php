@@ -16,19 +16,20 @@ class EmployeeResource extends JsonResource
             'id' => $this->id,
             'national_id' => $this->national_id,
             'full_name' => $this->full_name,
-            'department' => $this->whenLoaded('department', fn () => $this->department?->only(['id', 'name'])),
+            'department' => $this->whenLoaded('department', fn() => $this->department?->only(['id', 'name'])),
             'level' => $this->level,
+            'self_approve' => $this->self_approve,
             'is_active' => $this->is_active,
             'approvers' => $this->whenLoaded(
                 'approvers',
-                fn () => $this->approvers
-                    ->map(fn (Employee $approver) => $approver->only(['id', 'national_id', 'full_name', 'level', 'is_active']))
+                fn() => $this->approvers
+                    ->map(fn(Employee $approver) => $approver->only(['id', 'national_id', 'full_name', 'level', 'is_active']))
                     ->values(),
             ),
             'subordinates_count' => $this->whenCounted('subordinates'),
             'has_account' => $this->when(
                 array_key_exists('user_exists', $this->resource->getAttributes()),
-                fn () => (bool) $this->user_exists,
+                fn() => (bool) $this->user_exists,
             ),
         ];
     }
