@@ -16,7 +16,7 @@ class UpdateDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('departments', 'name')->ignore($this->route('department'))],
+            'name' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('departments', 'name')->withoutTrashed()->ignore($this->route('department'))],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

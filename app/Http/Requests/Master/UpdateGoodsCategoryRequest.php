@@ -16,7 +16,7 @@ class UpdateGoodsCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('goods_categories', 'name')->ignore($this->route('goods_category'))],
+            'name' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('goods_categories', 'name')->withoutTrashed()->ignore($this->route('goods_category'))],
             'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             'custom_color' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'requires_vehicle' => ['sometimes', 'boolean'],

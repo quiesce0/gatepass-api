@@ -16,7 +16,7 @@ class StoreGoodsCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100', Rule::unique('goods_categories', 'name')],
+            'name' => ['required', 'string', 'max:100', Rule::unique('goods_categories', 'name')->withoutTrashed()],
             'description' => ['nullable', 'string', 'max:255'],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'requires_vehicle' => ['sometimes', 'boolean'],

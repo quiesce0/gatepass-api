@@ -21,7 +21,7 @@ class LoginAttemptSeeder extends Seeder
 
     public function run(): void
     {
-        $users = User::with('employee:id,national_id')->get(['id', 'employee_id']);
+        $users = User::with('employee:id,employee_number')->get(['id', 'employee_id']);
 
         if ($users->isEmpty()) {
             return;
@@ -37,7 +37,7 @@ class LoginAttemptSeeder extends Seeder
             $rows[] = [
                 'id' => Str::uuid7()->toString(),
                 'user_id' => $user?->id,
-                'identifier' => $user?->employee->national_id ?? fake()->numerify('9#####'),
+                'identifier' => $user?->employee->employee_number ?? fake()->numerify('9#####'),
                 'ip_address' => fake()->ipv4(),
                 'user_agent' => fake()->userAgent(),
                 'is_success' => $isSuccess,

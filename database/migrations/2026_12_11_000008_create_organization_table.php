@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::create('employees', function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->string('national_id', 30)->unique();
+            $table->string('employee_number', 30)->index();
             $table->string('full_name', 100);
             $table->foreignUuid('department_id')->constrained('departments');
             $table->enum('level', ['STAFF', 'SUPERVISOR', 'MANAGER'])->default('STAFF');
@@ -19,6 +19,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->dateTime('created_at')->useCurrent();
             $table->dateTime('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->softDeletes();
         });
 
         Schema::create('user_roles', function (Blueprint $table): void {

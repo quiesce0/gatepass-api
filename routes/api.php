@@ -2,11 +2,13 @@
 
 use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Permit\GoodsPermitController;
 use App\Http\Controllers\Api\Master\DepartmentController;
 use App\Http\Controllers\Api\Master\EmployeeController;
 use App\Http\Controllers\Api\Master\EmployeeImportController;
 use App\Http\Controllers\Api\Master\GoodsCategoryController;
 use App\Http\Controllers\Api\Master\UserController;
+use App\Http\Controllers\Api\Permit\PermitController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
 use App\Http\Controllers\HealthCheckController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +46,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::apiResource('goods-categories', GoodsCategoryController::class)
                     ->parameters(['goods-categories' => 'goods_category']);
             });
+        });
+
+        Route::prefix('permits')->group(function (): void {
+            Route::get('/goods/options', [GoodsPermitController::class, 'options']);
+            Route::get('/goods/approval-flow', [GoodsPermitController::class, 'approvalFlow']);
+            Route::post('/goods', [GoodsPermitController::class, 'store'])->middleware('throttle:20,1');
+
+            Route::get('/', [PermitController::class, 'index']);
+            Route::get('/{permit}', [PermitController::class, 'show'])->whereUuid('permit');
+            Route::post('/{permit}/cancel', [PermitController::class, 'cancel'])->whereUuid('permit');
+            Route::get('/{permit}/attachments/{attachment}', [PermitController::class, 'attachment'])
+                ->whereUuid(['permit', 'attachment'])
+                ->name('permits.attachment');
         });
     });
 });

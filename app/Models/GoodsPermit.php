@@ -49,6 +49,7 @@ class GoodsPermit extends Model
     /** @return BelongsTo<GoodsCategory, GoodsPermit> */
     public function category(): BelongsTo
     {
-        return $this->belongsTo(GoodsCategory::class, 'category_id');
+        return $this->belongsTo(GoodsCategory::class, 'category_id')
+            ->withTrashed();
     }
 }

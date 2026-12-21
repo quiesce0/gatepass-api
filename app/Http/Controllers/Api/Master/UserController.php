@@ -42,7 +42,7 @@ class UserController extends Controller
                 $query->whereHas('employee', fn (Builder $employee) => $employee->where(
                     fn (Builder $match) => $match
                         ->where('full_name', 'like', $like)
-                        ->orWhere('national_id', 'like', $like),
+                        ->orWhere('employee_number', 'like', $like),
                 ));
             })
             ->when($filters['department_id'] ?? null, fn (Builder $query, string $id) => $query->whereRelation('employee', 'department_id', $id))
@@ -69,10 +69,10 @@ class UserController extends Controller
                     ->where('is_active', true)
                     ->doesntHave('user')
                     ->orderBy('full_name')
-                    ->get(['id', 'national_id', 'full_name', 'department_id'])
+                    ->get(['id', 'employee_number', 'full_name', 'department_id'])
                     ->map(fn (Employee $employee): array => [
                         'id' => $employee->id,
-                        'national_id' => $employee->national_id,
+                        'employee_number' => $employee->employee_number,
                         'full_name' => $employee->full_name,
                         'department' => $employee->department?->name,
                     ]),
@@ -105,6 +105,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): Response
     {
         $this->users->update($user, ['is_active' => false], $request->user());
+        $user->delete();
 
         return response()->noContent();
     }

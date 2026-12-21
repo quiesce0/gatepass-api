@@ -24,7 +24,7 @@ class EmployeeService
             $this->assertValidApprovers($level, $approverIds, []);
 
             $employee = Employee::create([
-                'national_id' => $data['national_id'],
+                'employee_number' => $data['employee_number'],
                 'full_name' => $data['full_name'],
                 'department_id' => $data['department_id'],
                 'level' => $data['level'],
@@ -78,7 +78,7 @@ class EmployeeService
             $employee->fill([
                 ...array_intersect_key(
                     $data,
-                    array_flip(['national_id', 'full_name', 'department_id', 'level', 'is_active']),
+                    array_flip(['employee_number', 'full_name', 'department_id', 'level', 'is_active']),
                 ),
                 'self_approve' => $selfApprove,
             ])->save();
@@ -97,7 +97,7 @@ class EmployeeService
             $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
 
             $used = $locked->user()->exists()
-                || DB::table('permits')->where('requester_id', $locked->id)->exists()
+                || DB::table('permits')->where('requester_id', $locked->id)->whereNull('deleted_at')->exists()
                 || DB::table('permit_participants')->where('employee_id', $locked->id)->exists()
                 || DB::table('approval_step_approvers')->where('employee_id', $locked->id)->exists()
                 || DB::table('employee_approvers')->where('approver_id', $locked->id)->exists();
@@ -190,13 +190,15 @@ class EmployeeService
             ->join('employees as e', 'e.id', '=', 'ea.employee_id')
             ->where('ea.approver_id', $employee->id)
             ->where('e.is_active', true)
+            ->whereNull('e.deleted_at')
             ->whereNotExists(fn($query) => $query
                 ->select(DB::raw(1))
                 ->from('employee_approvers as other')
                 ->join('employees as o', 'o.id', '=', 'other.approver_id')
                 ->whereColumn('other.employee_id', 'ea.employee_id')
                 ->where('other.approver_id', '<>', $employee->id)
-                ->where('o.is_active', true))
+                ->where('o.is_active', true)
+                ->whereNull('o.deleted_at'))
             ->count();
 
         if ($orphaned > 0) {

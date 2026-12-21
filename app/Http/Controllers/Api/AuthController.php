@@ -19,7 +19,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): UserResource
     {
         $user = $this->auth->login(
-            nationalId: $request->validated('national_id'),
+            employeeNumber: $request->validated('employee_number'),
             password: $request->validated('password'),
             remember: $request->boolean('remember_me'),
         );

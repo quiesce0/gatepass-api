@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::create('goods_categories', function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->string('name', 100)->unique();
+            $table->string('name', 100)->index();
             $table->string('description', 255)->nullable();
             $table->char('default_color', 7);
             $table->char('custom_color', 7)->nullable();
@@ -20,6 +20,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->dateTime('created_at')->useCurrent();
             $table->dateTime('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->softDeletes();
         });
 
         Schema::create('permits', function (Blueprint $table): void {
@@ -36,6 +37,7 @@ return new class extends Migration
             $table->char('verify_token', 43)->unique();
             $table->dateTime('created_at')->useCurrent();
             $table->dateTime('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->softDeletes();
             $table->unique(['id', 'permit_type']);
             $table->index(['status', 'planned_out_at']);
             $table->index(['department_id', 'status']);

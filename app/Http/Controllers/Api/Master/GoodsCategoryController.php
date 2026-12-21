@@ -28,8 +28,10 @@ class GoodsCategoryController extends Controller
 
         $categories = GoodsCategory::query()
             ->addSelect(['permits_count' => DB::table('goods_permits')
+                ->join('permits', 'permits.id', '=', 'goods_permits.permit_id')
                 ->selectRaw('count(*)')
-                ->whereColumn('goods_permits.category_id', 'goods_categories.id')])
+                ->whereColumn('goods_permits.category_id', 'goods_categories.id')
+                ->whereNull('permits.deleted_at')])
             ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
             ->orderBy('sort_order')
@@ -73,7 +75,11 @@ class GoodsCategoryController extends Controller
     {
         $category->setAttribute(
             'permits_count',
-            DB::table('goods_permits')->where('category_id', $category->id)->count(),
+            DB::table('goods_permits')
+                ->join('permits', 'permits.id', '=', 'goods_permits.permit_id')
+                ->where('goods_permits.category_id', $category->id)
+                ->whereNull('permits.deleted_at')
+                ->count(),
         );
 
         return new GoodsCategoryResource($category);

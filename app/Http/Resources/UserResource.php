@@ -15,7 +15,7 @@ class UserResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'national_id' => $this->whenLoaded('employee', fn () => $this->employee->national_id),
+            'employee_number' => $this->whenLoaded('employee', fn () => $this->employee->employee_number),
             'full_name' => $this->whenLoaded('employee', fn () => $this->employee->full_name),
             'employee_id' => $this->employee_id,
             'email' => $this->email,

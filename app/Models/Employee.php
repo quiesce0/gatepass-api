@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'national_id',
+    'employee_number',
     'full_name',
     'department_id',
     'level',
@@ -26,6 +27,7 @@ class Employee extends Model
     use HasFactory;
 
     use HasUuids;
+    use SoftDeletes;
 
     protected function casts(): array
     {
