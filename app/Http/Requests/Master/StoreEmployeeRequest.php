@@ -17,13 +17,13 @@ class StoreEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'national_id' => ['required', 'string', 'max:30', Rule::unique('employees', 'national_id')],
+            'employee_number' => ['required', 'string', 'max:30', Rule::unique('employees', 'employee_number')->withoutTrashed()],
             'full_name' => ['required', 'string', 'max:100'],
-            'department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)],
+            'department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)->withoutTrashed()],
             'level' => ['required', Rule::enum(EmployeeLevel::class)],
             'self_approve' => ['sometimes', 'boolean'],
             'approver_ids' => ['sometimes', 'array', 'max:5'],
-            'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')],
+            'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')->withoutTrashed()],
         ];
     }
 }

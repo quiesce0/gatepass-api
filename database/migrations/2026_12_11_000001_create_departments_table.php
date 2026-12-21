@@ -19,8 +19,9 @@ return new class extends Migration
                 ->nullable(false)
                 ->default(DB::raw('CURRENT_TIMESTAMP'))
                 ->useCurrentOnUpdate();
+            $table->softDeletes();
             $table->primary('id');
-            $table->unique('name', 'uq_departments_name');
+            $table->index('name', 'idx_departments_name');
         });
     }
 

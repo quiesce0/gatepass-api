@@ -53,8 +53,8 @@ class UserSeeder extends Seeder
      */
     private function assignProductionApprovers(): void
     {
-        $manager = Employee::where('national_id', '100006')->firstOrFail();
-        $supervisor = Employee::where('national_id', '100005')->firstOrFail();
+        $manager = Employee::where('employee_number', '100006')->firstOrFail();
+        $supervisor = Employee::where('employee_number', '100005')->firstOrFail();
 
         $supervisor->approvers()->syncWithoutDetaching([$manager->id]);
 
@@ -65,12 +65,12 @@ class UserSeeder extends Seeder
     }
 
     private function employee(
-        string $nationalId,
+        string $employeeNumber,
         string $name,
         string $department,
     ): Employee {
         return Employee::firstOrCreate(
-            ['national_id' => $nationalId],
+            ['employee_number' => $employeeNumber],
             [
                 'full_name' => $name,
                 'department_id' => Department::where('name', $department)->firstOrFail()->id,
@@ -82,7 +82,7 @@ class UserSeeder extends Seeder
 
     /** @param list<RoleCode> $roles */
     private function account(
-        string $nationalId,
+        string $employeeNumber,
         string $name,
         string $department,
         string $email,
@@ -90,7 +90,7 @@ class UserSeeder extends Seeder
         string $level = 'STAFF',
     ): User {
         $employee = Employee::firstOrCreate(
-            ['national_id' => $nationalId],
+            ['employee_number' => $employeeNumber],
             [
                 'full_name' => $name,
                 'department_id' => Department::where('name', $department)->firstOrFail()->id,

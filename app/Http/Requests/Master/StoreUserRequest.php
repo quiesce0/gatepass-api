@@ -21,10 +21,10 @@ class StoreUserRequest extends FormRequest
             'employee_id' => [
                 'required',
                 'uuid',
-                Rule::exists('employees', 'id')->where('is_active', true),
-                Rule::unique('users', 'employee_id'),
+                Rule::exists('employees', 'id')->where('is_active', true)->withoutTrashed(),
+                Rule::unique('users', 'employee_id')->withoutTrashed(),
             ],
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->withoutTrashed()],
             'password' => ['nullable', 'string', Password::min(8)->letters()->numbers()],
             'must_change_password' => ['sometimes', 'boolean'],
             'roles' => ['sometimes', 'array'],

@@ -43,7 +43,7 @@ class EmployeeController extends Controller
 
                 $query->where(fn(Builder $match) => $match
                     ->where('full_name', 'like', $like)
-                    ->orWhere('national_id', 'like', $like));
+                    ->orWhere('employee_number', 'like', $like));
             })
             ->when($filters['department_id'] ?? null, fn(Builder $query, string $id) => $query->where('department_id', $id))
             ->when($filters['level'] ?? null, fn(Builder $query, string $level) => $query->where('level', $level))
@@ -76,7 +76,7 @@ class EmployeeController extends Controller
                     ->where('is_active', true)
                     ->whereIn('level', [EmployeeLevel::SUPERVISOR->value, EmployeeLevel::MANAGER->value])
                     ->orderBy('full_name')
-                    ->get(['id', 'national_id', 'full_name', 'level', 'department_id']),
+                    ->get(['id', 'employee_number', 'full_name', 'level', 'department_id']),
             ],
         ]);
     }

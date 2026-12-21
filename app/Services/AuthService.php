@@ -16,26 +16,26 @@ class AuthService
     public function __construct(private readonly Request $request) {}
 
     /** @throws ValidationException */
-    public function login(string $nationalId, string $password, bool $remember = false): User
+    public function login(string $employeeNumber, string $password, bool $remember = false): User
     {
         $user = User::query()
             ->with('employee')
-            ->whereRelation('employee', 'national_id', $nationalId)
+            ->whereRelation('employee', 'employee_number', $employeeNumber)
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->fail($nationalId, $user, $user ? 'invalid_credentials' : 'user_not_found', 'NIK atau password salah.');
+            $this->fail($employeeNumber, $user, $user ? 'invalid_credentials' : 'user_not_found', 'NIK atau password salah.');
         }
 
         if (! $user->is_active || ! $user->employee->is_active) {
-            $this->fail($nationalId, $user, 'inactive_account', 'Akun Anda tidak aktif. Hubungi administrator.');
+            $this->fail($employeeNumber, $user, 'inactive_account', 'Akun Anda tidak aktif. Hubungi administrator.');
         }
 
         $user->forceFill(['last_login_at' => now()])->save();
 
         Auth::guard('web')->login($user, $remember);
 
-        $this->recordAttempt($nationalId, $user);
+        $this->recordAttempt($employeeNumber, $user);
 
         return $user;
     }
@@ -68,18 +68,18 @@ class AuthService
     }
 
     /** @throws ValidationException */
-    private function fail(string $nationalId, ?User $user, string $reason, string $message): never
+    private function fail(string $employeeNumber, ?User $user, string $reason, string $message): never
     {
-        $this->recordAttempt($nationalId, $user, $reason);
+        $this->recordAttempt($employeeNumber, $user, $reason);
 
-        throw ValidationException::withMessages(['national_id' => [$message]]);
+        throw ValidationException::withMessages(['employee_number' => [$message]]);
     }
 
-    private function recordAttempt(string $nationalId, ?User $user, ?string $failureReason = null): void
+    private function recordAttempt(string $employeeNumber, ?User $user, ?string $failureReason = null): void
     {
         LoginAttempt::query()->create([
             'user_id' => $user?->id,
-            'identifier' => $nationalId,
+            'identifier' => $employeeNumber,
             'ip_address' => $this->request->ip() ?? '0.0.0.0',
             'user_agent' => mb_substr((string) $this->request->userAgent(), 0, 255),
             'is_success' => $failureReason === null,

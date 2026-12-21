@@ -17,14 +17,14 @@ class UpdateEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'national_id' => ['sometimes', 'required', 'string', 'max:30', Rule::unique('employees', 'national_id')->ignore($this->route('employee'))],
+            'employee_number' => ['sometimes', 'required', 'string', 'max:30', Rule::unique('employees', 'employee_number')->withoutTrashed()->ignore($this->route('employee'))],
             'full_name' => ['sometimes', 'required', 'string', 'max:100'],
-            'department_id' => ['sometimes', 'required', 'uuid', Rule::exists('departments', 'id')],
+            'department_id' => ['sometimes', 'required', 'uuid', Rule::exists('departments', 'id')->withoutTrashed()],
             'level' => ['sometimes', 'required', Rule::enum(EmployeeLevel::class)],
             'is_active' => ['sometimes', 'boolean'],
             'self_approve' => ['sometimes', 'boolean'],
             'approver_ids' => ['sometimes', 'array', 'max:5'],
-            'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')],
+            'approver_ids.*' => ['distinct', 'uuid', Rule::exists('employees', 'id')->withoutTrashed()],
         ];
     }
 }

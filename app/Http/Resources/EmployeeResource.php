@@ -14,7 +14,7 @@ class EmployeeResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'national_id' => $this->national_id,
+            'employee_number' => $this->employee_number,
             'full_name' => $this->full_name,
             'department' => $this->whenLoaded('department', fn() => $this->department?->only(['id', 'name'])),
             'level' => $this->level,
@@ -23,7 +23,7 @@ class EmployeeResource extends JsonResource
             'approvers' => $this->whenLoaded(
                 'approvers',
                 fn() => $this->approvers
-                    ->map(fn(Employee $approver) => $approver->only(['id', 'national_id', 'full_name', 'level', 'is_active']))
+                    ->map(fn(Employee $approver) => $approver->only(['id', 'employee_number', 'full_name', 'level', 'is_active']))
                     ->values(),
             ),
             'subordinates_count' => $this->whenCounted('subordinates'),

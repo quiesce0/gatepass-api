@@ -21,12 +21,12 @@ class ImportEmployeesRequest extends FormRequest
         return [
             'rows' => ['required', 'array', 'min:1', 'max:' . EmployeeImportService::MAX_ROWS],
             'rows.*.row' => ['required', 'integer', 'min:2'],
-            'rows.*.national_id' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'rows.*.employee_number' => ['required', 'string', 'regex:/^\d{6}$/'],
             'rows.*.full_name' => ['required', 'string', 'max:100'],
-            'rows.*.department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)],
+            'rows.*.department_id' => ['required', 'uuid', Rule::exists('departments', 'id')->where('is_active', true)->withoutTrashed()],
             'rows.*.level' => ['required', Rule::enum(EmployeeLevel::class)],
-            'rows.*.approver_national_ids' => ['sometimes', 'array', 'max:' . EmployeeService::MAX_APPROVERS],
-            'rows.*.approver_national_ids.*' => ['string', 'regex:/^\d{6}$/'],
+            'rows.*.approver_employee_numbers' => ['sometimes', 'array', 'max:' . EmployeeService::MAX_APPROVERS],
+            'rows.*.approver_employee_numbers.*' => ['string', 'regex:/^\d{6}$/'],
         ];
     }
 
@@ -36,10 +36,10 @@ class ImportEmployeesRequest extends FormRequest
         return [
             'rows.required' => 'Tidak ada data karyawan untuk diimpor.',
             'rows.max' => 'Jumlah baris melebihi batas ' . EmployeeImportService::MAX_ROWS . '.',
-            'rows.*.national_id.regex' => 'NIK pada data ke-:position harus 6 digit angka.',
+            'rows.*.employee_number.regex' => 'NIK pada data ke-:position harus 6 digit angka.',
             'rows.*.department_id.exists' => 'Departemen pada data ke-:position tidak ditemukan atau sudah nonaktif.',
-            'rows.*.approver_national_ids.max' => 'Atasan pada data ke-:position maksimal ' . EmployeeService::MAX_APPROVERS . '.',
-            'rows.*.approver_national_ids.*.regex' => 'NIK atasan pada data ke-:position harus 6 digit angka.',
+            'rows.*.approver_employee_numbers.max' => 'Atasan pada data ke-:position maksimal ' . EmployeeService::MAX_APPROVERS . '.',
+            'rows.*.approver_employee_numbers.*.regex' => 'NIK atasan pada data ke-:position harus 6 digit angka.',
         ];
     }
 }

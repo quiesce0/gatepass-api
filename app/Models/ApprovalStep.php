@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -42,6 +43,13 @@ class ApprovalStep extends Model
         ];
     }
 
+    /** @return BelongsToMany<Employee, ApprovalStep> */
+    public function approvers(): BelongsToMany
+    {
+        return $this->belongsToMany(Employee::class, 'approval_step_approvers', 'step_id', 'employee_id')
+            ->withTrashed();
+    }
+
     /** @return BelongsTo<Permit, ApprovalStep> */
     public function permit(): BelongsTo
     {
@@ -51,7 +59,8 @@ class ApprovalStep extends Model
     /** @return BelongsTo<User, ApprovalStep> */
     public function decider(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'decided_by');
+        return $this->belongsTo(User::class, 'decided_by')
+            ->withTrashed();
     }
 
     /** @return HasMany<ApprovalToken, ApprovalStep> */

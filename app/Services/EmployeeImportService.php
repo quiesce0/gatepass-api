@@ -44,8 +44,8 @@ class EmployeeImportService
         $createdIds = [];
 
         foreach ($rows as $item) {
-            $createdIds[$item['national_id']] = Employee::create([
-                'national_id' => $item['national_id'],
+            $createdIds[$item['employee_number']] = Employee::create([
+                'employee_number' => $item['employee_number'],
                 'full_name' => $item['full_name'],
                 'department_id' => $item['department_id'],
                 'level' => $item['level'],
@@ -57,10 +57,10 @@ class EmployeeImportService
         $links = [];
 
         foreach ($rows as $item) {
-            foreach (array_unique($item['approver_national_ids'] ?? []) as $approverNationalId) {
+            foreach (array_unique($item['approver_employee_numbers'] ?? []) as $approverEmployeeNumber) {
                 $links[] = [
-                    'employee_id' => $createdIds[$item['national_id']],
-                    'approver_id' => $createdIds[$approverNationalId] ?? $existingApprovers[$approverNationalId]->id,
+                    'employee_id' => $createdIds[$item['employee_number']],
+                    'approver_id' => $createdIds[$approverEmployeeNumber] ?? $existingApprovers[$approverEmployeeNumber]->id,
                 ];
             }
         }
@@ -82,49 +82,49 @@ class EmployeeImportService
         /** @var list<array{0: int, 1: string}> $found */
         $found = [];
 
-        $firstRowByNationalId = [];
-        $fileLevelByNationalId = [];
+        $firstRowByEmployeeNumber = [];
+        $fileLevelByEmployeeNumber = [];
 
         foreach ($rows as $item) {
-            $nationalId = $item['national_id'];
+            $employeeNumber = $item['employee_number'];
 
-            if (isset($firstRowByNationalId[$nationalId])) {
-                $found[] = [$item['row'], "NIK {$nationalId} sama dengan baris {$firstRowByNationalId[$nationalId]}."];
+            if (isset($firstRowByEmployeeNumber[$employeeNumber])) {
+                $found[] = [$item['row'], "NIK {$employeeNumber} sama dengan baris {$firstRowByEmployeeNumber[$employeeNumber]}."];
 
                 continue;
             }
 
-            $firstRowByNationalId[$nationalId] = $item['row'];
-            $fileLevelByNationalId[$nationalId] = EmployeeLevel::from($item['level']);
+            $firstRowByEmployeeNumber[$employeeNumber] = $item['row'];
+            $fileLevelByEmployeeNumber[$employeeNumber] = EmployeeLevel::from($item['level']);
         }
 
         $registered = Employee::query()
-            ->whereIn('national_id', array_keys($firstRowByNationalId))
-            ->pluck('national_id')
+            ->whereIn('employee_number', array_keys($firstRowByEmployeeNumber))
+            ->pluck('employee_number')
             ->flip();
 
         foreach ($rows as $item) {
-            if ($registered->has($item['national_id'])) {
-                $found[] = [$item['row'], "NIK {$item['national_id']} sudah terdaftar."];
+            if ($registered->has($item['employee_number'])) {
+                $found[] = [$item['row'], "NIK {$item['employee_number']} sudah terdaftar."];
             }
         }
 
-        $externalNationalIds = collect($rows)
-            ->flatMap(fn(array $item): array => $item['approver_national_ids'] ?? [])
+        $externalEmployeeNumbers = collect($rows)
+            ->flatMap(fn(array $item): array => $item['approver_employee_numbers'] ?? [])
             ->unique()
-            ->reject(fn(string $nationalId): bool => isset($firstRowByNationalId[$nationalId]))
+            ->reject(fn(string $employeeNumber): bool => isset($firstRowByEmployeeNumber[$employeeNumber]))
             ->values()
             ->all();
 
         $existingApprovers = Employee::query()
-            ->whereIn('national_id', $externalNationalIds)
+            ->whereIn('employee_number', $externalEmployeeNumbers)
             ->lockForUpdate()
             ->get()
-            ->keyBy('national_id')
+            ->keyBy('employee_number')
             ->all();
 
         foreach ($rows as $item) {
-            array_push($found, ...$this->approverIssues($item, $fileLevelByNationalId, $existingApprovers));
+            array_push($found, ...$this->approverIssues($item, $fileLevelByEmployeeNumber, $existingApprovers));
         }
 
         usort($found, fn(array $a, array $b): int => $a[0] <=> $b[0]);
@@ -138,15 +138,15 @@ class EmployeeImportService
 
     /**
      * @param  array<string, mixed>  $item
-     * @param  array<string, EmployeeLevel>  $fileLevelByNationalId
+     * @param  array<string, EmployeeLevel>  $fileLevelByEmployeeNumber
      * @param  array<string, Employee>  $existingApprovers
      * @return list<array{0: int, 1: string}>
      */
-    private function approverIssues(array $item, array $fileLevelByNationalId, array $existingApprovers): array
+    private function approverIssues(array $item, array $fileLevelByEmployeeNumber, array $existingApprovers): array
     {
-        $approverNationalIds = array_values(array_unique($item['approver_national_ids'] ?? []));
+        $approverEmployeeNumbers = array_values(array_unique($item['approver_employee_numbers'] ?? []));
 
-        if ($approverNationalIds === []) {
+        if ($approverEmployeeNumbers === []) {
             return [];
         }
 
@@ -159,31 +159,31 @@ class EmployeeImportService
 
         $issues = [];
 
-        foreach ($approverNationalIds as $approverNationalId) {
-            if ($approverNationalId === $item['national_id']) {
+        foreach ($approverEmployeeNumbers as $approverEmployeeNumber) {
+            if ($approverEmployeeNumber === $item['employee_number']) {
                 $issues[] = [$row, 'Atasan tidak boleh diri sendiri.'];
 
                 continue;
             }
 
-            if (isset($fileLevelByNationalId[$approverNationalId])) {
-                $approverLevel = $fileLevelByNationalId[$approverNationalId];
-            } elseif (isset($existingApprovers[$approverNationalId])) {
-                if (! $existingApprovers[$approverNationalId]->is_active) {
-                    $issues[] = [$row, "Atasan dengan NIK {$approverNationalId} tidak aktif."];
+            if (isset($fileLevelByEmployeeNumber[$approverEmployeeNumber])) {
+                $approverLevel = $fileLevelByEmployeeNumber[$approverEmployeeNumber];
+            } elseif (isset($existingApprovers[$approverEmployeeNumber])) {
+                if (! $existingApprovers[$approverEmployeeNumber]->is_active) {
+                    $issues[] = [$row, "Atasan dengan NIK {$approverEmployeeNumber} tidak aktif."];
 
                     continue;
                 }
 
-                $approverLevel = $existingApprovers[$approverNationalId]->level;
+                $approverLevel = $existingApprovers[$approverEmployeeNumber]->level;
             } else {
-                $issues[] = [$row, "Atasan dengan NIK {$approverNationalId} tidak ditemukan."];
+                $issues[] = [$row, "Atasan dengan NIK {$approverEmployeeNumber} tidak ditemukan."];
 
                 continue;
             }
 
             if ($approverLevel->rank() <= $level->rank()) {
-                $issues[] = [$row, "Atasan dengan NIK {$approverNationalId} berlevel tidak lebih tinggi."];
+                $issues[] = [$row, "Atasan dengan NIK {$approverEmployeeNumber} berlevel tidak lebih tinggi."];
             }
         }
 

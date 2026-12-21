@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'permit_no',
@@ -31,6 +32,7 @@ class Permit extends Model
     use HasFactory;
 
     use HasUuids;
+    use SoftDeletes;
 
     protected function casts(): array
     {
@@ -45,19 +47,22 @@ class Permit extends Model
     /** @return BelongsTo<Employee, Permit> */
     public function requester(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, 'requester_id');
+        return $this->belongsTo(Employee::class, 'requester_id')
+            ->withTrashed();
     }
 
     /** @return BelongsTo<Department, Permit> */
     public function department(): BelongsTo
     {
-        return $this->belongsTo(Department::class);
+        return $this->belongsTo(Department::class)
+            ->withTrashed();
     }
 
     /** @return BelongsTo<User, Permit> */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')
+            ->withTrashed();
     }
 
     /** @return HasOne<GoodsPermit, Permit> */

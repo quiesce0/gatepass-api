@@ -69,7 +69,11 @@ class GoodsCategoryService
 
     private function isUsed(GoodsCategory $category): bool
     {
-        return DB::table('goods_permits')->where('category_id', $category->id)->exists();
+        return DB::table('goods_permits')
+            ->join('permits', 'permits.id', '=', 'goods_permits.permit_id')
+            ->where('goods_permits.category_id', $category->id)
+            ->whereNull('permits.deleted_at')
+            ->exists();
     }
 
     private function fail(string $field, string $message): never

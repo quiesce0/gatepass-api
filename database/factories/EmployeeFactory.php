@@ -12,7 +12,7 @@ class EmployeeFactory extends Factory
     public function definition(): array
     {
         return [
-            'national_id' => fake()->unique()->numerify('2#####'),
+            'employee_number' => fake()->unique()->numerify('2#####'),
             'full_name' => fake()->name(),
             'department_id' => fn () => Department::where('name', 'Production')->value('id'),
             'level' => 'STAFF',
