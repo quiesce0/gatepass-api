@@ -34,7 +34,7 @@ class PermitAccess
         );
     }
 
-    /** Diri sendiri, bawahan langsung, atau siapa saja bila admin. */
+    /** Self, direct subordinate, or anyone if admin. */
     public function assertCanSubmitFor(User $creator, Employee $requester): void
     {
         if ($this->isAdmin($creator) || $creator->employee_id === $requester->id) {
@@ -53,7 +53,7 @@ class PermitAccess
         }
     }
 
-    /** @return Builder<Employee> Karyawan aktif yang boleh dipilih sebagai pemohon oleh $user. */
+    /** @return Builder<Employee> Active employees that $user may select as a requester. */
     public function requesterQuery(User $user): Builder
     {
         $query = Employee::query()->where('is_active', true);
@@ -70,8 +70,8 @@ class PermitAccess
     }
 
     /**
-     * Izin yang boleh dilihat $user: semua (view_all), atau miliknya, buatannya,
-     * milik bawahan langsung, atau yang menunggu persetujuannya (snapshot atasan).
+     * Permits visible to $user: all (view_all), or their own, created by them,
+     * belonging to direct subordinates, or awaiting their approval (approver snapshot).
      *
      * @param  Builder<Permit>  $query
      * @return Builder<Permit>

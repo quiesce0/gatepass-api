@@ -110,7 +110,7 @@ class GoodsPermitService
                         'is_override' => false,
                     ]);
 
-                    $step->approvers()->attach($definition['approvers']->modelKeys());
+                    $step->approvers()->attach($definition['approvers']->pluck('id')->all());
                 }
 
                 foreach ($photos as $photo) {
@@ -159,7 +159,7 @@ class GoodsPermitService
     }
 
     /**
-     * Plat dan driver keduanya terisi (kategori kendaraan) atau keduanya kosong, sesuai CHECK di database.
+     * Plate and driver are both filled (vehicle category) or both null, matching the database CHECK constraint.
      *
      * @param  array<string, mixed>  $data
      * @return array{0: ?string, 1: ?string}

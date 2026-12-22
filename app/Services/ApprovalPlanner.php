@@ -10,10 +10,6 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Satu-satunya tempat yang menentukan tahap persetujuan. Dipakai oleh pratinjau di form
- * dan oleh pengajuan sungguhan, sehingga keduanya tidak mungkin berbeda.
- */
 class ApprovalPlanner
 {
     public function __construct(private readonly PermitAccess $access) {}
