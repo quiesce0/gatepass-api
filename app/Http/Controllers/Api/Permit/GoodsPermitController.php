@@ -56,7 +56,7 @@ class GoodsPermitController extends Controller
         ]);
     }
 
-    /** Pratinjau tahap persetujuan; memakai perencana yang sama dengan pengajuan. */
+    /** Preview approval stages using the same planner as submission. */
     public function approvalFlow(Request $request): JsonResponse
     {
         $validated = $request->validate(['requester_id' => ['required', 'uuid']]);

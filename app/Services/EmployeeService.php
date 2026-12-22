@@ -136,7 +136,7 @@ class EmployeeService
 
     /**
      * @param  list<string>  $approverIds
-     * @param  list<string>  $existingIds  Atasan yang sudah terpasang; boleh tetap meski kini nonaktif.
+     * @param  list<string>  $existingIds  Already-assigned approvers; may remain even if now inactive.
      */
     private function assertValidApprovers(EmployeeLevel $level, array $approverIds, array $existingIds): void
     {

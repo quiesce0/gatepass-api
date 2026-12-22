@@ -10,8 +10,8 @@ use LogicException;
 class PermitNumberGenerator
 {
     /**
-     * Wajib dipanggil di dalam transaksi pembuatan izin: bila transaksi dibatalkan,
-     * penghitung ikut kembali sehingga tidak ada nomor yang terlewat.
+     * Must be called inside the permit creation transaction: if the transaction is rolled back,
+     * the counter rolls back with it so no numbers are skipped.
      */
     public function next(PermitType $type, CarbonInterface $at): string
     {
