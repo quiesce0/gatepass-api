@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PermitResource;
 use App\Models\Permit;
 use App\Models\User;
+use App\Services\ApprovalService;
 use App\Services\GoodsPermitService;
 use App\Services\PermitAccess;
 use App\Services\PermitService;
@@ -24,6 +25,7 @@ class PermitController extends Controller
     public function __construct(
         private readonly PermitAccess $access,
         private readonly PermitService $permits,
+        private readonly ApprovalService $approvals,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -49,8 +51,9 @@ class PermitController extends Controller
 
     public function show(Request $request, string $permit): PermitResource
     {
-        return new PermitResource(
-            $this->findVisible($request->user(), $permit)->load(self::detailRelations())
+        return $this->detail(
+            $this->findVisible($request->user(), $permit),
+            $request->user(),
         );
     }
 
@@ -61,7 +64,7 @@ class PermitController extends Controller
             $request->user(),
         );
 
-        return new PermitResource($cancelled->load(self::detailRelations()));
+        return $this->detail($cancelled, $request->user());
     }
 
     public function attachment(Request $request, string $permit, string $attachment): StreamedResponse
@@ -81,6 +84,12 @@ class PermitController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=3600',
         ]);
+    }
+
+    private function detail(Permit $permit, User $user): PermitResource
+    {
+        return (new PermitResource($permit->load(self::detailRelations())))
+            ->additional(['decision' => $this->approvals->decisionFor($permit, $user)]);
     }
 
     private function findVisible(User $user, string $id): Permit
