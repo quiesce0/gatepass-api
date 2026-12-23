@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
@@ -39,23 +40,41 @@ class EmployeeController extends Controller
             ->withCount('subordinates')
             ->withExists('user')
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
-                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $like = '%'.addcslashes($search, '%_\\').'%';
 
-                $query->where(fn(Builder $match) => $match
+                $query->where(fn (Builder $match) => $match
                     ->where('full_name', 'like', $like)
                     ->orWhere('employee_number', 'like', $like));
             })
-            ->when($filters['department_id'] ?? null, fn(Builder $query, string $id) => $query->where('department_id', $id))
-            ->when($filters['level'] ?? null, fn(Builder $query, string $level) => $query->where('level', $level))
-            ->when($filters['status'] ?? null, fn(Builder $query, string $status) => $query->where('is_active', $status === 'active'))
-            ->when($filters['approver_id'] ?? null, fn(Builder $query, string $id) => $query->whereHas(
-                'approvers',
-                fn(Builder $approver) => $approver->where('employee_approvers.approver_id', $id),
-            ))
-            ->when($request->boolean('without_approver'), fn(Builder $query) => $query
+            ->when(
+                $filters['department_id'] ?? null,
+                fn (Builder $query, string $id) => $query->where('department_id', $id),
+            )
+            ->when(
+                $filters['level'] ?? null,
+                fn (Builder $query, string $level) => $query->where('level', $level),
+            )
+            ->when(
+                $filters['status'] ?? null,
+                fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'),
+            )
+            ->when(
+                $filters['approver_id'] ?? null,
+                fn (Builder $query, string $id) => $query->whereHas(
+                    'approvers',
+                    fn (Builder $approver) => $approver->where('employee_approvers.approver_id', $id),
+                ),
+            )
+            ->when($request->boolean('without_approver'), fn (Builder $query) => $query
                 ->where('level', '<>', EmployeeLevel::MANAGER->value)
                 ->where('self_approve', false)
-                ->doesntHave('approvers'))
+                ->whereNotExists(fn ($approver) => $approver
+                    ->select(DB::raw(1))
+                    ->from('employee_approvers as ea')
+                    ->join('employees as a', 'a.id', '=', 'ea.approver_id')
+                    ->whereColumn('ea.employee_id', 'employees.id')
+                    ->where('a.is_active', true)
+                    ->whereNull('a.deleted_at')))
             ->orderBy('full_name')
             ->orderBy('id')
             ->paginate($request->integer('per_page', 25));
@@ -68,15 +87,29 @@ class EmployeeController extends Controller
         return response()->json([
             'data' => [
                 'levels' => array_map(
-                    fn(EmployeeLevel $level): array => ['value' => $level->value, 'label' => $level->label()],
+                    fn (EmployeeLevel $level): array => [
+                        'value' => $level->value,
+                        'label' => $level->label(),
+                    ],
                     EmployeeLevel::cases(),
                 ),
-                'departments' => Department::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+                'departments' => Department::query()
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'is_active']),
                 'approvers' => Employee::query()
                     ->where('is_active', true)
-                    ->whereIn('level', [EmployeeLevel::SUPERVISOR->value, EmployeeLevel::MANAGER->value])
+                    ->whereIn('level', [
+                        EmployeeLevel::SUPERVISOR->value,
+                        EmployeeLevel::MANAGER->value,
+                    ])
                     ->orderBy('full_name')
-                    ->get(['id', 'employee_number', 'full_name', 'level', 'department_id']),
+                    ->get([
+                        'id',
+                        'employee_number',
+                        'full_name',
+                        'level',
+                        'department_id',
+                    ]),
             ],
         ]);
     }
@@ -93,9 +126,13 @@ class EmployeeController extends Controller
         return $this->resource($employee);
     }
 
-    public function update(UpdateEmployeeRequest $request, Employee $employee): EmployeeResource
-    {
-        return $this->resource($this->employees->update($employee, $request->validated()));
+    public function update(
+        UpdateEmployeeRequest $request,
+        Employee $employee,
+    ): EmployeeResource {
+        return $this->resource(
+            $this->employees->update($employee, $request->validated()),
+        );
     }
 
     public function destroy(Employee $employee): JsonResponse
@@ -113,7 +150,10 @@ class EmployeeController extends Controller
     private function resource(Employee $employee): EmployeeResource
     {
         return new EmployeeResource(
-            $employee->load(self::RELATIONS)->loadCount('subordinates')->loadExists('user'),
+            $employee
+                ->load(self::RELATIONS)
+                ->loadCount('subordinates')
+                ->loadExists('user'),
         );
     }
 }
