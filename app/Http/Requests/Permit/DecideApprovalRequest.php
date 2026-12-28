@@ -16,7 +16,6 @@ class DecideApprovalRequest extends FormRequest
     {
         return [
             'step_no' => ['required', 'integer', 'min:1'],
-            'note' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

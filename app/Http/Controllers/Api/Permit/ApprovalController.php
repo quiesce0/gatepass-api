@@ -8,9 +8,9 @@ use App\Http\Resources\PermitResource;
 use App\Models\Permit;
 use App\Services\ApprovalService;
 use App\Services\PermitAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Validation\Rule;
 
 class ApprovalController extends Controller
 {
@@ -22,21 +22,33 @@ class ApprovalController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            'scope' => ['nullable', Rule::in(['mine', 'override'])],
+            'q' => ['nullable', 'string', 'max:100'],
             'per_page' => ['integer', 'min:1', 'max:100'],
         ]);
 
-        $override = ($filters['scope'] ?? 'mine') === 'override';
+        $user = $request->user();
 
-        abort_if($override && ! $this->access->can($request->user(), 'permit.override'), 403);
+        $permits = $this->approvals->inbox($user)
+            ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
+                $like = '%'.addcslashes($search, '%_\\').'%';
 
-        return PermitResource::collection(
-            $this->approvals->inbox($request->user(), $override)
-                ->with(['requester', 'department', 'goodsPermit.category'])
-                ->orderBy('planned_out_at')
-                ->orderBy('id')
-                ->paginate($request->integer('per_page', 25))
+                $query->where(fn (Builder $match) => $match
+                    ->where('permit_no', 'like', $like)
+                    ->orWhereHas('requester', fn (Builder $requester) => $requester
+                        ->where(fn (Builder $name) => $name
+                            ->where('full_name', 'like', $like)
+                            ->orWhere('employee_number', 'like', $like))));
+            })
+            ->with(['requester', 'department', 'goodsPermit.category'])
+            ->orderBy('planned_out_at')
+            ->orderBy('id')
+            ->paginate($request->integer('per_page', 25));
+
+        $decisions = $permits->getCollection()->mapWithKeys(
+            fn (Permit $permit): array => [$permit->id => $this->approvals->decisionFor($permit, $user)],
         );
+
+        return PermitResource::collection($permits)->additional(['decisions' => $decisions]);
     }
 
     public function approve(DecideApprovalRequest $request, string $permit): PermitResource
@@ -58,7 +70,6 @@ class ApprovalController extends Controller
             $user,
             $request->integer('step_no'),
             $approve,
-            $request->validated('note'),
             $request->ip(),
         );
 
