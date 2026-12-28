@@ -17,40 +17,31 @@ class ApprovalService
 {
     public function __construct(private readonly PermitAccess $access) {}
 
-    /**
-     * Izin yang menunggu keputusan $user. $override = tahap atasan milik orang lain.
-     *
-     * @return Builder<Permit>
-     */
-    public function inbox(User $user, bool $override = false): Builder
+    /** @return Builder<Permit> Pending permits that $user can decide; all of them for admin. */
+    public function inbox(User $user): Builder
     {
-        $employeeId = $user->employee_id;
-        $canFinal = $this->access->can($user, 'permit.approve_final');
-        $mine = fn (Builder $approver) => $approver->whereKey($employeeId);
-
-        return Permit::query()
+        $query = Permit::query()
             ->where('status', PermitStatus::Pending->value)
-            ->where('requester_id', '!=', $employeeId)
-            ->whereHas('approvalSteps', function (Builder $step) use ($override, $canFinal, $mine): void {
-                $step->where('status', ApprovalStatus::Pending->value);
+            ->where('requester_id', '!=', $user->employee_id);
 
-                if ($override) {
-                    $step->where('stage', ApprovalStage::Department->value)
-                        ->whereDoesntHave('approvers', $mine);
+        if ($this->access->isAdmin($user)) {
+            return $query;
+        }
 
-                    return;
+        $canFinal = $this->access->can($user, 'permit.approve_final');
+        $mine = fn (Builder $approver) => $approver->whereKey($user->employee_id);
+
+        return $query->whereHas('approvalSteps', fn (Builder $step) => $step
+            ->where('status', ApprovalStatus::Pending->value)
+            ->where(function (Builder $scope) use ($canFinal, $mine): void {
+                $scope->where(fn (Builder $department) => $department
+                    ->where('stage', ApprovalStage::Department->value)
+                    ->whereHas('approvers', $mine));
+
+                if ($canFinal) {
+                    $scope->orWhere('stage', ApprovalStage::Hr->value);
                 }
-
-                $step->where(function (Builder $scope) use ($canFinal, $mine): void {
-                    $scope->where(fn (Builder $department) => $department
-                        ->where('stage', ApprovalStage::Department->value)
-                        ->whereHas('approvers', $mine));
-
-                    if ($canFinal) {
-                        $scope->orWhere('stage', ApprovalStage::Hr->value);
-                    }
-                });
-            });
+            }));
     }
 
     /**
@@ -79,9 +70,9 @@ class ApprovalService
             : null;
     }
 
-    public function decide(Permit $permit, User $actor, int $stepNo, bool $approve, ?string $note, ?string $ip): Permit
+    public function decide(Permit $permit, User $actor, int $stepNo, bool $approve, ?string $ip): Permit
     {
-        return DB::transaction(function () use ($permit, $actor, $stepNo, $approve, $note, $ip): Permit {
+        return DB::transaction(function () use ($permit, $actor, $stepNo, $approve, $ip): Permit {
             $locked = Permit::query()->lockForUpdate()->findOrFail($permit->id);
 
             if ($locked->status !== PermitStatus::Pending) {
@@ -102,16 +93,10 @@ class ApprovalService
                 $this->fail('step_no', 'Tahap persetujuan sudah berubah, muat ulang halaman.');
             }
 
-            if ($note === null && $decision['is_override']) {
-                $this->fail('note', 'Alasan override wajib diisi.');
-            }
-
-            if ($note === null && ! $approve) {
-                $this->fail('note', 'Alasan penolakan wajib diisi.');
-            }
-
             $step = $locked->approvalSteps()->where('step_no', $stepNo)->firstOrFail();
             $status = $approve ? ApprovalStatus::Approved : ApprovalStatus::Rejected;
+
+            $note = $decision['is_override'] ? 'Override oleh admin' : null;
 
             $step->forceFill([
                 'status' => $status,
