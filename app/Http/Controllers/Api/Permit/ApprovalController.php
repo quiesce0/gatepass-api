@@ -40,6 +40,7 @@ class ApprovalController extends Controller
                             ->orWhere('employee_number', 'like', $like))));
             })
             ->with(['requester', 'department', 'goodsPermit.category'])
+            ->withCount('items')
             ->orderBy('planned_out_at')
             ->orderBy('id')
             ->paginate($request->integer('per_page', 25));

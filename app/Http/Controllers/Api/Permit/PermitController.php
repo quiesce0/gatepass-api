@@ -34,14 +34,20 @@ class PermitController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(PermitStatus::class)],
             'permit_type' => ['nullable', Rule::enum(PermitType::class)],
+            'scope' => ['nullable', Rule::in(['mine'])],
             'per_page' => ['integer', 'min:1', 'max:100'],
         ]);
 
         $permits = $this->access->visibleTo(Permit::query(), $request->user())
-            ->with(['requester', 'department', 'goodsPermit.category'])
+            ->with(['requester', 'department', 'creator.employee', 'goodsPermit.category'])
             ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where('permit_no', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['permit_type'] ?? null, fn (Builder $query, string $type) => $query->where('permit_type', $type))
+            ->when($filters['scope'] ?? null, fn (Builder $query) => $query->where(
+                fn (Builder $own) => $own
+                    ->where('requester_id', $request->user()->employee_id)
+                    ->orWhere('created_by', $request->user()->id),
+            ))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 25));
