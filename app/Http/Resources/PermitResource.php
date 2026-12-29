@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PermitStatus;
 use App\Models\ApprovalStep;
 use App\Models\Employee;
 use App\Models\GoodsItem;
@@ -30,6 +31,7 @@ class PermitResource extends JsonResource
             'department' => $this->whenLoaded('department', fn () => $this->department?->only(['id', 'name'])),
             'created_by' => $this->whenLoaded('creator', fn () => [
                 'id' => $this->creator?->id,
+                'employee_id' => $this->creator?->employee_id,
                 'full_name' => $this->creator?->employee?->full_name,
             ]),
             'goods' => $this->whenLoaded('goodsPermit', fn () => [
@@ -45,6 +47,7 @@ class PermitResource extends JsonResource
                 'borrow_note' => $this->goodsPermit->borrow_note,
                 'vehicle_plate_no' => $this->goodsPermit->vehicle_plate_no,
                 'vehicle_driver' => $this->goodsPermit->vehicle_driver,
+                'items_count' => $this->whenCounted('items'),
             ]),
             'items' => $this->whenLoaded('items', fn () => $this->items
                 ->map(fn (GoodsItem $item) => $item->only(['id', 'item_name', 'qty']))
@@ -76,6 +79,7 @@ class PermitResource extends JsonResource
                 $request->user() !== null,
                 fn () => app(PermitAccess::class)->canCancel($request->user(), $this->resource),
             ),
+            'verify_token' => $this->when($this->status === PermitStatus::Approved, fn () => $this->verify_token),
         ];
     }
 }

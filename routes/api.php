@@ -3,6 +3,7 @@
 use App\Enums\RoleCode;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\Gate\GateController;
 use App\Http\Controllers\Api\Master\DepartmentController;
 use App\Http\Controllers\Api\Master\EmployeeController;
 use App\Http\Controllers\Api\Master\EmployeeImportController;
@@ -30,6 +31,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/approvals', [ApprovalController::class, 'index']);
         Route::post('/permits/{permit}/approve', [ApprovalController::class, 'approve']);
         Route::post('/permits/{permit}/reject', [ApprovalController::class, 'reject']);
+
+        Route::get('/gate/permits', [GateController::class, 'index']);
+        Route::get('/gate/lookup', [GateController::class, 'lookup']);
+        Route::post('/gate/permits/{permit}/out', [GateController::class, 'out']);
+        Route::post('/gate/permits/{permit}/in', [GateController::class, 'in']);
+        Route::get('/gate/permits/{permit}/attachments/{attachment}', [GateController::class, 'attachment'])->name('gate.attachment');
 
         Route::prefix('system')
             ->middleware('role:'.RoleCode::ADMIN->value)
