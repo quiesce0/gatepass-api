@@ -13,12 +13,15 @@ use App\Http\Controllers\Api\Permit\ApprovalController;
 use App\Http\Controllers\Api\Permit\GoodsPermitController;
 use App\Http\Controllers\Api\Permit\PermitController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
+use App\Http\Controllers\Api\VerifyController;
 use App\Http\Controllers\HealthCheckController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthCheckController::class);
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+Route::get('/verify/{token}', VerifyController::class)->middleware('throttle:60,1');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
@@ -71,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/', [PermitController::class, 'index']);
             Route::get('/{permit}', [PermitController::class, 'show'])->whereUuid('permit');
             Route::post('/{permit}/cancel', [PermitController::class, 'cancel'])->whereUuid('permit');
+            Route::post('/{permit}/resend-email', [ApprovalController::class, 'resendEmail'])->whereUuid('permit');
             Route::get('/{permit}/attachments/{attachment}', [PermitController::class, 'attachment'])
                 ->whereUuid(['permit', 'attachment'])
                 ->name('permits.attachment');

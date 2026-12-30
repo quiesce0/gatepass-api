@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api\Permit;
 
+use App\Enums\ApprovalStatus;
+use App\Enums\PermitStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Permit\DecideApprovalRequest;
 use App\Http\Resources\PermitResource;
+use App\Jobs\SendApprovalRequestEmailJob;
 use App\Models\Permit;
 use App\Services\ApprovalService;
 use App\Services\PermitAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -18,6 +22,31 @@ class ApprovalController extends Controller
         private readonly ApprovalService $approvals,
         private readonly PermitAccess $access,
     ) {}
+
+    public function resendEmail(Permit $permit): JsonResponse
+    {
+        if ($permit->status !== PermitStatus::Pending) {
+            return response()->json([
+                'message' => 'Izin ini sudah tidak menunggu persetujuan.',
+            ], 422);
+        }
+
+        $step = $permit->approvalSteps()
+            ->where('status', ApprovalStatus::Pending->value)
+            ->first();
+
+        if ($step === null) {
+            return response()->json([
+                'message' => 'Tidak ada tahap persetujuan yang sedang menunggu.',
+            ], 422);
+        }
+
+        SendApprovalRequestEmailJob::dispatch($step->id);
+
+        return response()->json([
+            'message' => 'Email permintaan persetujuan sedang dikirim ulang.',
+        ]);
+    }
 
     public function index(Request $request): AnonymousResourceCollection
     {

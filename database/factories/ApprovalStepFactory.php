@@ -26,6 +26,20 @@ class ApprovalStepFactory extends Factory
         ];
     }
 
+    public function pending(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => ApprovalStatus::Pending,
+        ]);
+    }
+
+    public function waiting(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => ApprovalStatus::Waiting,
+        ]);
+    }
+
     public function hr(): static
     {
         return $this->state(fn (): array => [
