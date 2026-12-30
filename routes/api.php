@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Master\EmployeeImportController;
 use App\Http\Controllers\Api\Master\GoodsCategoryController;
 use App\Http\Controllers\Api\Master\UserController;
 use App\Http\Controllers\Api\Permit\ApprovalController;
+use App\Http\Controllers\Api\Permit\EmailApprovalController;
 use App\Http\Controllers\Api\Permit\GoodsPermitController;
 use App\Http\Controllers\Api\Permit\PermitController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
@@ -22,6 +23,11 @@ Route::get('/health', HealthCheckController::class);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::get('/verify/{token}', VerifyController::class)->middleware('throttle:60,1');
+
+Route::middleware('throttle:30,1')->group(function (): void {
+    Route::get('/decide/{token}', [EmailApprovalController::class, 'show']);
+    Route::post('/decide/{token}', [EmailApprovalController::class, 'decide']);
+});
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
@@ -42,19 +48,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/gate/permits/{permit}/attachments/{attachment}', [GateController::class, 'attachment'])->name('gate.attachment');
 
         Route::prefix('system')
-            ->middleware('role:'.RoleCode::ADMIN->value)
+            ->middleware('role:' . RoleCode::ADMIN->value)
             ->group(function (): void {
                 Route::get('/login-attempts', [LoginAttemptController::class, 'index']);
             });
 
         Route::prefix('master')->group(function (): void {
-            Route::middleware('role:'.RoleCode::ADMIN->value)->group(function (): void {
+            Route::middleware('role:' . RoleCode::ADMIN->value)->group(function (): void {
                 Route::get('/users/options', [UserController::class, 'options']);
                 Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
                 Route::apiResource('users', UserController::class);
             });
 
-            Route::middleware('role:'.RoleCode::ADMIN->value.','.RoleCode::HR->value)->group(function (): void {
+            Route::middleware('role:' . RoleCode::ADMIN->value . ',' . RoleCode::HR->value)->group(function (): void {
                 Route::apiResource('departments', DepartmentController::class);
 
                 Route::get('/employees/options', [EmployeeController::class, 'options']);

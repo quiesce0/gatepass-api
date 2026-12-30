@@ -1,6 +1,5 @@
 @php
     $appName = 'Gatepass';
-    $ctaUrl = rtrim(config('app.frontend_url') ?: config('app.url'), '/').'/approvals';
 
     $permitTypeLabel = match ($permit->permit_type->value) {
         'GOODS' => 'Izin Keluar Barang',
@@ -16,6 +15,7 @@
 
     $goodsPermit = $permit->goodsPermit;
     $categoryName = $goodsPermit?->category?->name;
+
     $ownershipLabel = match ($goodsPermit?->ownership_status?->value) {
         'NONE' => 'Tidak ada',
         'BORROWED' => 'Dipinjamkan',
@@ -48,7 +48,9 @@
     <!--<![endif]-->
     <!--[if mso]>
     <style>
-        body, table, td, th, p, a, h1, span, strong { font-family: 'Segoe UI', Arial, sans-serif !important; }
+        body, table, td, th, p, a, h1, span, strong {
+            font-family: 'Segoe UI', Arial, sans-serif !important;
+        }
     </style>
     <![endif]-->
 </head>
@@ -79,7 +81,9 @@
                     <tr>
                         <td style="padding:28px 32px 32px;">
                             <p style="margin:0 0 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#71717a;">Permintaan Persetujuan</p>
+
                             <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#18181b;letter-spacing:-0.02em;line-height:1.25;">{{ $permit->permit_no }}</h1>
+
                             <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#52525b;">
                                 Pengajuan <strong>{{ $permitTypeLabel }}</strong> dari <strong>{{ $permit->requester?->full_name ?? '-' }}</strong> menunggu keputusan Anda.
                             </p>
@@ -178,7 +182,7 @@
 
                     <tr>
                         <td style="background-color:#fafafa;padding:16px 32px;border-top:1px solid #e4e4e7;text-align:center;">
-                            <p style="margin:0;font-size:12px;color:#a1a1aa;line-height:1.5;">&copy; {{ date('Y') }} {{ $appName }}. Email otomatis, mohon tidak membalas.</p>
+                            <p style="margin:0;font-size:12px;color:#a1a1aa;line-height:1.5;">Jangan teruskan email ini. Tautan di dalamnya khusus untuk Anda.<br>&copy; {{ date('Y') }} {{ $appName }}. Email otomatis, mohon tidak membalas.</p>
                         </td>
                     </tr>
                 </table>

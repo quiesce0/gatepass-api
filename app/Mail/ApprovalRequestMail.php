@@ -17,6 +17,7 @@ class ApprovalRequestMail extends Mailable
     public function __construct(
         public readonly Permit $permit,
         public readonly ApprovalStep $step,
+        public readonly string $ctaUrl,
     ) {}
 
     public function envelope(): Envelope
