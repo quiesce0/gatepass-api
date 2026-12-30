@@ -50,6 +50,7 @@ class GatePermitResource extends JsonResource
             ])->values(),
             'requires_return' => $gate->requiresReturn($this->resource),
             'gate' => $gate->state($this->resource, $logs),
+            'verify_token' => $this->verify_token,
         ];
     }
 }

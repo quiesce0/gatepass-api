@@ -17,7 +17,7 @@ class ApprovalTokenFactory extends Factory
             'token_hash' => hash('sha256', Str::random(64)),
             'step_id' => ApprovalStep::factory(),
             'user_id' => User::factory(),
-            'expires_at' => now()->addDays(2),
+            'expires_at' => now()->setTime(23, 59, 0),
             'used_at' => null,
         ];
     }

@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\OwnershipStatus;
 use App\Enums\PermitStatus;
 use App\Enums\PermitType;
+use App\Jobs\SendApprovalRequestEmailJob;
 use App\Models\ApprovalStep;
 use App\Models\Employee;
 use App\Models\GoodsCategory;
@@ -111,6 +113,10 @@ class GoodsPermitService
                     ]);
 
                     $step->approvers()->attach($definition['approvers']->pluck('id')->all());
+
+                    if ($step->status === ApprovalStatus::Pending) {
+                        SendApprovalRequestEmailJob::dispatch($step->id)->afterCommit();
+                    }
                 }
 
                 foreach ($photos as $photo) {

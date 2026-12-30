@@ -40,7 +40,16 @@ class GateController extends Controller
 
         $permits = $query
             ->with(self::RELATIONS)
-            ->when($filters['q'] ?? null, fn (Builder $search, string $term) => $search->where('permit_no', 'like', '%'.addcslashes($term, '%_\\').'%'))
+            ->when($filters['q'] ?? null, function (Builder $search, string $term): void {
+                $like = '%'.addcslashes($term, '%_\\').'%';
+
+                $search->where(fn (Builder $match) => $match
+                    ->where('permit_no', 'like', $like)
+                    ->orWhereHas('requester', fn (Builder $requester) => $requester
+                        ->where(fn (Builder $name) => $name
+                            ->where('full_name', 'like', $like)
+                            ->orWhere('employee_number', 'like', $like))));
+            })
             ->orderBy($outside ? 'planned_return_at' : 'planned_out_at')
             ->orderBy('id')
             ->paginate($request->integer('per_page', 25));

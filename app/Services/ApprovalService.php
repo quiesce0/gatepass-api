@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ApprovalStage;
 use App\Enums\ApprovalStatus;
 use App\Enums\PermitStatus;
+use App\Jobs\SendApprovalRequestEmailJob;
 use App\Models\ApprovalStep;
 use App\Models\Permit;
 use App\Models\User;
@@ -116,6 +117,7 @@ class ApprovalService
                     $locked->update(['status' => PermitStatus::Approved]);
                 } else {
                     $next->forceFill(['status' => ApprovalStatus::Pending])->save();
+                    SendApprovalRequestEmailJob::dispatch($next->id)->afterCommit();
                 }
             } else {
                 $locked->approvalSteps()
