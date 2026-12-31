@@ -51,6 +51,7 @@ class VerifyController extends Controller
             'requester_name' => $permit->requester?->full_name,
             'department_name' => $permit->department?->name,
             'category_name' => $goods?->category?->name,
+            'category_color' => $goods?->category?->custom_color ?: $goods?->category?->default_color,
             'vehicle_plate_no' => $goods?->vehicle_plate_no,
             'vehicle_driver' => $goods?->vehicle_driver,
             'items' => $permit->items->map(fn (GoodsItem $item) => $item->only(['id', 'item_name', 'qty']))->values(),

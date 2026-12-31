@@ -15,12 +15,24 @@ class EmailApprovalController extends Controller
 
     public function show(string $token): JsonResponse
     {
-        $record = $this->resolve($token);
+        $record = ApprovalToken::with(['step.permit', 'user.employee'])->find(hash('sha256', $token));
+
+        abort_if(
+            ! $record || $record->expires_at->isPast() || ! $record->user || ! $record->step?->permit,
+            404,
+            'Link tidak berlaku atau sudah kedaluwarsa.',
+        );
+
         $permit = $record->step->permit->load(['requester', 'department', 'items', 'goodsPermit.category']);
+        $decision = ! $record->used_at ? $this->approvals->decisionFor($permit, $record->user) : null;
+        $canDecide = $decision !== null && ! $decision['is_override'] && $decision['step_no'] === $record->step->step_no;
 
         return response()->json(['data' => [
             'permit_no' => $permit->permit_no,
             'permit_type' => $permit->permit_type,
+            'permit_status' => $permit->status,
+            'step_status' => $record->step->status,
+            'can_decide' => $canDecide,
             'stage' => $record->step->stage,
             'approver_name' => $record->user->employee?->full_name,
             'requester_name' => $permit->requester?->full_name,
