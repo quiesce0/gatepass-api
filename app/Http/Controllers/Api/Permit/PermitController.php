@@ -6,7 +6,11 @@ use App\Enums\PermitStatus;
 use App\Enums\PermitType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PermitResource;
+use App\Models\ApprovalStep;
+use App\Models\GoodsCategory;
+use App\Models\GoodsItem;
 use App\Models\Permit;
+use Illuminate\Http\JsonResponse;
 use App\Models\User;
 use App\Services\ApprovalService;
 use App\Services\GoodsPermitService;
@@ -61,6 +65,58 @@ class PermitController extends Controller
             $this->findVisible($request->user(), $permit),
             $request->user(),
         );
+    }
+
+    public function print(Request $request, string $permit): JsonResponse
+    {
+        $record = $this->findVisible($request->user(), $permit)->load([
+            'requester',
+            'department',
+            'creator.employee',
+            'goodsPermit.category',
+            'items' => fn ($query) => $query->orderBy('sort_order'),
+            'approvalSteps' => fn ($query) => $query->orderBy('step_no'),
+            'approvalSteps.decider.employee',
+        ]);
+
+        $goods = $record->goodsPermit;
+
+        return response()->json(['data' => [
+            'permit_no' => $record->permit_no,
+            'status' => $record->status,
+            'purpose' => $record->purpose,
+            'planned_out_at' => $record->planned_out_at?->format('Y-m-d H:i'),
+            'planned_return_at' => $record->planned_return_at?->format('Y-m-d H:i'),
+            'created_at' => $record->created_at?->format('Y-m-d H:i'),
+            'created_by_name' => $record->creator?->employee?->full_name,
+            'requires_return' => $record->planned_return_at !== null,
+            'requester_name' => $record->requester?->full_name,
+            'department_name' => $record->department?->name,
+            'category_name' => $goods?->category?->name,
+            'category_color' => $goods?->category?->custom_color ?: $goods?->category?->default_color,
+            'vehicle_plate_no' => $goods?->vehicle_plate_no,
+            'vehicle_driver' => $goods?->vehicle_driver,
+            'items' => $record->items->map(fn (GoodsItem $item) => $item->only(['id', 'item_name', 'qty']))->values(),
+            'approvals' => $record->approvalSteps->map(fn (ApprovalStep $step) => [
+                'stage' => $step->stage,
+                'status' => $step->status,
+                'decided_by' => $step->decider?->employee?->full_name,
+                'decided_at' => $step->decided_at?->format('Y-m-d H:i'),
+            ])->values(),
+            'requester_number' => $record->requester?->employee_number,
+            'ownership_status' => $goods?->ownership_status,
+            'borrow_note' => $goods?->borrow_note,
+            'categories' => GoodsCategory::query()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $goods?->category_id))
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn (GoodsCategory $category) => [
+                    'name' => $category->name,
+                    'description' => $category->description,
+                    'selected' => $category->id === $goods?->category_id,
+                ]),
+            'logs' => [],
+        ]]);
     }
 
     public function cancel(Request $request, string $permit): PermitResource

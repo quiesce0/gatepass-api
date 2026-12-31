@@ -14,7 +14,7 @@ class EmployeeFactory extends Factory
         return [
             'employee_number' => fake()->unique()->numerify('2#####'),
             'full_name' => fake()->name(),
-            'department_id' => Department::factory(),
+            'department_id' => fn () => Department::where('name', 'Production')->value('id'),
             'level' => 'STAFF',
             'is_active' => true,
         ];

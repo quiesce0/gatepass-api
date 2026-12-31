@@ -79,6 +79,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
             Route::get('/', [PermitController::class, 'index']);
             Route::get('/{permit}', [PermitController::class, 'show'])->whereUuid('permit');
+            Route::get('/{permit}/print', [PermitController::class, 'print'])->whereUuid('permit');
             Route::post('/{permit}/cancel', [PermitController::class, 'cancel'])->whereUuid('permit');
             Route::post('/{permit}/resend-email', [ApprovalController::class, 'resendEmail'])->whereUuid('permit');
             Route::get('/{permit}/attachments/{attachment}', [PermitController::class, 'attachment'])
