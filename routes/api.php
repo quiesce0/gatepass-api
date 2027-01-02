@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\Permit\ApprovalController;
 use App\Http\Controllers\Api\Permit\EmailApprovalController;
 use App\Http\Controllers\Api\Permit\GoodsPermitController;
 use App\Http\Controllers\Api\Permit\PermitController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\System\BackupController;
 use App\Http\Controllers\Api\System\LoginAttemptController;
 use App\Http\Controllers\Api\VerifyController;
 use App\Http\Controllers\HealthCheckController;
@@ -22,11 +24,19 @@ Route::get('/health', HealthCheckController::class);
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::get('/verify/{token}', VerifyController::class)->middleware('throttle:60,1');
+Route::middleware('throttle:60,1')->group(function (): void {
+    Route::get('/verify/{token}', VerifyController::class);
+    Route::get('/verify/{token}/attachments/{attachment}', [VerifyController::class, 'attachment'])
+        ->whereUuid('attachment')
+        ->name('verify.attachment');
+});
 
 Route::middleware('throttle:30,1')->group(function (): void {
     Route::get('/decide/{token}', [EmailApprovalController::class, 'show']);
     Route::post('/decide/{token}', [EmailApprovalController::class, 'decide']);
+    Route::get('/decide/{token}/attachments/{attachment}', [EmailApprovalController::class, 'attachment'])
+        ->whereUuid('attachment')
+        ->name('decide.attachment');
 });
 
 Route::middleware('auth:sanctum')->group(function (): void {
@@ -36,6 +46,22 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('password.changed')->group(function (): void {
         Route::get('/dashboard', DashboardController::class);
+
+        Route::prefix('reports')->group(function (): void {
+            Route::get('/summary', [ReportController::class, 'summary']);
+            Route::get('/by-employee', [ReportController::class, 'byEmployee']);
+            Route::get('/by-employee/export', [ReportController::class, 'exportByEmployee']);
+            Route::get('/by-category', [ReportController::class, 'byCategory']);
+            Route::get('/by-department', [ReportController::class, 'byDepartment']);
+            Route::get('/by-ownership', [ReportController::class, 'byOwnership']);
+            Route::get('/by-vehicle', [ReportController::class, 'byVehicle']);
+            Route::get('/trend', [ReportController::class, 'trend']);
+            Route::get('/outstanding', [ReportController::class, 'outstanding']);
+            Route::get('/outstanding/export', [ReportController::class, 'exportOutstanding']);
+            Route::get('/approval-performance', [ReportController::class, 'approvalPerformance']);
+            Route::get('/permits', [ReportController::class, 'permits']);
+            Route::get('/permits/export', [ReportController::class, 'exportPermits']);
+        });
 
         Route::get('/approvals', [ApprovalController::class, 'index']);
         Route::post('/permits/{permit}/approve', [ApprovalController::class, 'approve']);
@@ -51,6 +77,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->middleware('role:' . RoleCode::ADMIN->value)
             ->group(function (): void {
                 Route::get('/login-attempts', [LoginAttemptController::class, 'index']);
+                Route::get('/login-attempts/export', [LoginAttemptController::class, 'export']);
+
+                Route::get('/backups', [BackupController::class, 'index']);
+                Route::post('/backups', [BackupController::class, 'store'])->middleware('throttle:3,1');
+                Route::get('/backups/{backup}/download', [BackupController::class, 'download'])->whereUuid('backup');
             });
 
         Route::prefix('master')->group(function (): void {

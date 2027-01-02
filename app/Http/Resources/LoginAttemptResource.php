@@ -14,6 +14,8 @@ class LoginAttemptResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
+            'user_name' => $this->whenLoaded('user', fn () => $this->user?->employee?->full_name),
             'identifier' => $this->identifier,
             'ip_address' => $this->ip_address,
             'user_agent' => $this->user_agent,

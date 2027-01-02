@@ -32,6 +32,8 @@ class PermitController extends Controller
         private readonly ApprovalService $approvals,
     ) {}
 
+
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
@@ -39,19 +41,51 @@ class PermitController extends Controller
             'status' => ['nullable', Rule::enum(PermitStatus::class)],
             'permit_type' => ['nullable', Rule::enum(PermitType::class)],
             'scope' => ['nullable', Rule::in(['mine'])],
-            'per_page' => ['integer', 'min:1', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         $permits = $this->access->visibleTo(Permit::query(), $request->user())
-            ->with(['requester', 'department', 'creator.employee', 'goodsPermit.category'])
-            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where('permit_no', 'like', '%'.addcslashes($search, '%_\\').'%'))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
-            ->when($filters['permit_type'] ?? null, fn (Builder $query, string $type) => $query->where('permit_type', $type))
-            ->when($filters['scope'] ?? null, fn (Builder $query) => $query->where(
-                fn (Builder $own) => $own
-                    ->where('requester_id', $request->user()->employee_id)
-                    ->orWhere('created_by', $request->user()->id),
-            ))
+            ->with([
+                'requester',
+                'department',
+                'creator.employee',
+                'goodsPermit.category',
+            ])
+            ->when(
+                $filters['q'] ?? null,
+                function (Builder $query, string $search) {
+                    $search = '%' . addcslashes($search, '%_\\') . '%';
+
+                    $query->where(function (Builder $query) use ($search) {
+                        $query
+                            ->where('permit_no', 'like', $search)
+                            ->orWhereHas(
+                                'requester',
+                                fn(Builder $requester) => $requester->where(
+                                    'full_name',
+                                    'like',
+                                    $search,
+                                ),
+                            );
+                    });
+                },
+            )
+            ->when(
+                $filters['status'] ?? null,
+                fn(Builder $query, string $status) => $query->where('status', $status),
+            )
+            ->when(
+                $filters['permit_type'] ?? null,
+                fn(Builder $query, string $type) => $query->where('permit_type', $type),
+            )
+            ->when(
+                $filters['scope'] ?? null,
+                fn(Builder $query) => $query->where(
+                    fn(Builder $own) => $own
+                        ->where('requester_id', $request->user()->employee_id)
+                        ->orWhere('created_by', $request->user()->id),
+                ),
+            )
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 25));
@@ -74,8 +108,8 @@ class PermitController extends Controller
             'department',
             'creator.employee',
             'goodsPermit.category',
-            'items' => fn ($query) => $query->orderBy('sort_order'),
-            'approvalSteps' => fn ($query) => $query->orderBy('step_no'),
+            'items' => fn($query) => $query->orderBy('sort_order'),
+            'approvalSteps' => fn($query) => $query->orderBy('step_no'),
             'approvalSteps.decider.employee',
         ]);
 
@@ -96,8 +130,8 @@ class PermitController extends Controller
             'category_color' => $goods?->category?->custom_color ?: $goods?->category?->default_color,
             'vehicle_plate_no' => $goods?->vehicle_plate_no,
             'vehicle_driver' => $goods?->vehicle_driver,
-            'items' => $record->items->map(fn (GoodsItem $item) => $item->only(['id', 'item_name', 'qty']))->values(),
-            'approvals' => $record->approvalSteps->map(fn (ApprovalStep $step) => [
+            'items' => $record->items->map(fn(GoodsItem $item) => $item->only(['id', 'item_name', 'qty']))->values(),
+            'approvals' => $record->approvalSteps->map(fn(ApprovalStep $step) => [
                 'stage' => $step->stage,
                 'status' => $step->status,
                 'decided_by' => $step->decider?->employee?->full_name,
@@ -107,10 +141,10 @@ class PermitController extends Controller
             'ownership_status' => $goods?->ownership_status,
             'borrow_note' => $goods?->borrow_note,
             'categories' => GoodsCategory::query()
-                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $goods?->category_id))
+                ->where(fn($query) => $query->where('is_active', true)->orWhere('id', $goods?->category_id))
                 ->orderBy('sort_order')
                 ->get()
-                ->map(fn (GoodsCategory $category) => [
+                ->map(fn(GoodsCategory $category) => [
                     'name' => $category->name,
                     'description' => $category->description,
                     'selected' => $category->id === $goods?->category_id,
@@ -167,9 +201,9 @@ class PermitController extends Controller
             'department',
             'creator.employee',
             'goodsPermit.category',
-            'items' => fn ($query) => $query->orderBy('sort_order'),
+            'items' => fn($query) => $query->orderBy('sort_order'),
             'attachments',
-            'approvalSteps' => fn ($query) => $query->orderBy('step_no'),
+            'approvalSteps' => fn($query) => $query->orderBy('step_no'),
             'approvalSteps.approvers',
             'approvalSteps.decider.employee',
         ];

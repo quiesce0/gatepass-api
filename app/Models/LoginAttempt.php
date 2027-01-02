@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'user_id',
@@ -32,5 +33,11 @@ class LoginAttempt extends Model
             'is_success' => 'boolean',
             'attempted_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<User, LoginAttempt> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
